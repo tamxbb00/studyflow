@@ -1,0 +1,30 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import FluidBackground from './FluidBackground'
+import ThemeToggle from './ThemeToggle'
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  `flex-1 py-3 text-center text-sm transition-colors ${
+    isActive ? 'font-semibold text-ink' : 'text-mute hover:text-ink'
+  }`
+
+export default function Layout() {
+  return (
+    <div className="relative flex min-h-screen flex-col text-ink">
+      <FluidBackground />
+
+      <header className="relative z-10 flex items-center justify-between border-b border-line bg-glass px-4 py-2 backdrop-blur-md">
+        <span className="text-lg font-bold">StudyFlow</span>
+        <ThemeToggle />
+      </header>
+
+      <main className="relative z-10 flex-1 p-4">
+        <Outlet />
+      </main>
+
+      <nav className="sticky bottom-0 z-10 flex border-t border-line bg-glass backdrop-blur-md">
+        <NavLink to="/" end className={linkClass}>Home</NavLink>
+        <NavLink to="/subjects" className={linkClass}>My Subjects</NavLink>
+      </nav>
+    </div>
+  )
+}
