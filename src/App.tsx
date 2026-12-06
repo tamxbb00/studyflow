@@ -6,6 +6,12 @@ import RequireOnboarded from './components/RequireOnboarded'
 import Home from './pages/Home'
 import Subjects from './pages/Subjects'
 import Onboarding from './pages/Onboarding'
+import Dashboard from './pages/Dashboard'
+import Section from './pages/Section'
+import SubjectPage from './pages/SubjectPage'
+import AnnaDepartments from './pages/AnnaDepartments'
+import AnnaProgramme from './pages/AnnaProgramme'
+import AnnaSubject from './pages/AnnaSubject'
 import { enableRipple } from './lib/ripple'
 
 export default function App() {
@@ -21,6 +27,66 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <Subjects />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Dashboard />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/section/:id"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Section />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/subject/:cls/:subject"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <SubjectPage />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/r2025"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaDepartments />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/r2025/:prog"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaProgramme />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/r2025/:prog/:sub"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaSubject />
               </RequireOnboarded>
             </RequireAuth>
           }
