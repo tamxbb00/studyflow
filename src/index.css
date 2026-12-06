@@ -75,3 +75,13 @@ body {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   [data-aos] { opacity: 1 !important; transform: none !important; }
 }
+/* ---------- Tamil text: a Tamil-capable font stack and more line height ---------- */
+html[lang='ta'] body {
+  font-family: 'Noto Sans Tamil', 'Nirmala UI', 'Latha', 'Tamil Sangam MN', system-ui, sans-serif;
+  line-height: 1.75;
+}
+html[lang='ta'] h1,
+html[lang='ta'] h2,
+html[lang='ta'] h3 {
+  line-height: 1.5;
+}

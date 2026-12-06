@@ -1,7 +1,9 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import FluidBackground from './FluidBackground'
 import ThemeToggle from './ThemeToggle'
+import LanguageToggle from './LanguageToggle'
 import UserMenu from './UserMenu'
+import { useLang } from '../i18n/langContext'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex-1 py-3 text-center text-sm transition-colors ${
@@ -9,6 +11,8 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export default function Layout() {
+  const { t } = useLang()
+
   return (
     <div className="relative flex min-h-screen flex-col text-ink">
       <FluidBackground />
@@ -17,6 +21,7 @@ export default function Layout() {
         <span className="text-lg font-bold">StudyFlow</span>
         <div className="flex items-center gap-2">
           <UserMenu />
+          <LanguageToggle />
           <ThemeToggle />
         </div>
       </header>
@@ -26,8 +31,8 @@ export default function Layout() {
       </main>
 
       <nav className="sticky bottom-0 z-10 flex border-t border-line bg-glass backdrop-blur-md">
-        <NavLink to="/" end className={linkClass}>Home</NavLink>
-        <NavLink to="/subjects" className={linkClass}>My Subjects</NavLink>
+        <NavLink to="/" end className={linkClass}>{t('navHome')}</NavLink>
+        <NavLink to="/subjects" className={linkClass}>{t('navSubjects')}</NavLink>
       </nav>
     </div>
   )

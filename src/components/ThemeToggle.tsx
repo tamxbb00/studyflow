@@ -1,8 +1,10 @@
 import { useTheme } from '../lib/useTheme'
+import { useLang } from '../i18n/langContext'
 
 /* The icon shows the mode you will switch TO: sun while dark, moon while light. */
 export default function ThemeToggle() {
   const { theme, toggle } = useTheme()
+  const { t } = useLang()
   const dark = theme === 'dark'
   const icon = 'absolute h-5 w-5 transition-all duration-300'
 
@@ -10,8 +12,8 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={dark ? 'Light mode' : 'Dark mode'}
+      aria-label={dark ? t('switchToLight') : t('switchToDark')}
+      title={dark ? t('lightMode') : t('darkMode')}
       className="btn relative grid h-10 w-10 place-items-center rounded-full border border-line bg-glass2 text-ink backdrop-blur-md"
     >
       <svg

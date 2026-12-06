@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/authContext'
+import { useLang } from '../i18n/langContext'
 
 /* Top-right profile button: Google photo + name. Tap it to see details and Log out. */
 export default function UserMenu() {
   const { user, loading, signOut } = useAuth()
+  const { t } = useLang()
   const [open, setOpen] = useState(false)
   const [imgFailed, setImgFailed] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -83,7 +85,7 @@ export default function UserMenu() {
             onClick={handleLogout}
             className="btn mt-4 w-full rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink"
           >
-            Log out
+            {t('logOut')}
           </button>
         </div>
       )}

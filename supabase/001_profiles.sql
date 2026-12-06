@@ -1,7 +1,6 @@
 -- StudyFlow step 3: profiles table with Row Level Security.
--- Run this once in Supabase: SQL Editor > New query > paste > Run.
+-- Run once in Supabase: SQL Editor > New query > paste > Run.
 
--- 1. The table: one row per student, created automatically at first sign-in.
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   full_name text,
@@ -13,8 +12,11 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
--- 2. Row Level Security: every student sees and changes only their own row.
 alter table public.profiles enable row level security;
+
+-- Signed-in students may use the table; the policies below limit them to their own row.
+grant usage on schema public to authenticated;
+grant select, insert, update on public.profiles to authenticated;
 
 drop policy if exists "Students read own profile" on public.profiles;
 create policy "Students read own profile"
@@ -32,7 +34,7 @@ create policy "Students update own profile"
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
--- 3. Create the profile automatically when a student signs in for the first time.
+-- Create a profile row automatically when a new student signs in for the first time.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -51,7 +53,6 @@ begin
 end;
 $$;
 
--- Only the database itself may run this function, not website visitors.
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created on auth.users;
@@ -59,7 +60,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- 4. Keep updated_at correct.
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
@@ -76,7 +76,7 @@ create trigger profiles_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
 
--- 5. Give a profile to students who already signed in before this script ran (you).
+-- Fill in profiles for students who signed in before this script existed.
 insert into public.profiles (id, full_name, avatar_url)
 select
   id,
