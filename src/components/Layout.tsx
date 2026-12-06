@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import FluidBackground from './FluidBackground'
 import ThemeToggle from './ThemeToggle'
+import UserMenu from './UserMenu'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex-1 py-3 text-center text-sm transition-colors ${
@@ -12,9 +13,12 @@ export default function Layout() {
     <div className="relative flex min-h-screen flex-col text-ink">
       <FluidBackground />
 
-      <header className="relative z-10 flex items-center justify-between border-b border-line bg-glass px-4 py-2 backdrop-blur-md">
+      <header className="relative z-30 flex items-center justify-between border-b border-line bg-glass px-4 py-2 backdrop-blur-md">
         <span className="text-lg font-bold">StudyFlow</span>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <UserMenu />
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="relative z-10 flex-1 p-4">
