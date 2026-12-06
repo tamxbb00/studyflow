@@ -14,7 +14,7 @@ function readAuthError(): string | null {
 }
 
 export default function Home() {
-  const { user, loading, configured, signInWithGoogle } = useAuth()
+  const { user, loading, configured, configProblem, error: authError, signInWithGoogle } = useAuth()
   const [error, setError] = useState<string | null>(readAuthError)
 
   const meta = user?.user_metadata as Record<string, string | undefined> | undefined
@@ -53,11 +53,8 @@ export default function Home() {
           </button>
         )}
       </Reveal>
-      {!configured && (
-        <p className="text-sm text-mute">
-          Sign-in is off because the Supabase keys are missing. Add them to .env.local and restart npm run dev.
-        </p>
-      )}
+      {configProblem && <p className="text-sm text-red-400">{configProblem}</p>}
+      {authError && <p className="text-sm text-red-400">Sign-in problem: {authError}</p>}
       {error && <p className="text-sm text-red-400">Sign-in problem: {error}</p>}
     </div>
   )
