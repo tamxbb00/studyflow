@@ -4,7 +4,6 @@ import { useLang } from '../i18n/langContext'
 import { SECTIONS } from '../data/sections'
 import { SCHOOL_IDS } from '../data/tn'
 import ClassPage from './ClassPage'
-import AnnaRegulations from './AnnaRegulations'
 
 /* One page for every section for now. Each one gets its real folders in the next steps. */
 export default function Section() {
@@ -13,7 +12,6 @@ export default function Section() {
   const section = SECTIONS.find((s) => s.id === id)
   if (!section) return <Navigate to="/dashboard" replace />
   if (id && SCHOOL_IDS.includes(id)) return <ClassPage classId={id} />
-  if (id === 'anna') return <AnnaRegulations />
 
   return (
     <div className="mx-auto max-w-xl space-y-4 pt-6">

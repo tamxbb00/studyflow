@@ -1,0 +1,44 @@
+import { Link } from 'react-router-dom'
+import Reveal from '../components/Reveal'
+import { useLang } from '../i18n/langContext'
+import { useProfile } from '../lib/useProfile'
+import { SECTIONS } from '../data/sections'
+
+export default function Dashboard() {
+  const { t } = useLang()
+  const { profile } = useProfile()
+  const myLevel = profile?.answers?.level
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5 pt-4">
+      <Reveal type="fade-down">
+        <h1 className="text-3xl font-bold">{t('dashboardTitle')}</h1>
+        <p className="mt-1 text-mute">{t('dashboardSub')}</p>
+      </Reveal>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {SECTIONS.map((s, i) => {
+          const mine = s.levelValue !== undefined && s.levelValue === myLevel
+          return (
+            <Reveal key={s.id} type="fade-up" delay={i * 80}>
+              <Link
+                to={s.to}
+                className={`btn block rounded-2xl border bg-glass p-5 text-ink backdrop-blur-md ${
+                  mine ? 'border-ink' : 'border-line'
+                }`}
+              >
+                {mine && (
+                  <span className="mb-2 inline-block rounded-full bg-glass2 px-2 py-0.5 text-xs font-semibold">
+                    {t('yourClass')}
+                  </span>
+                )}
+                <p className="text-lg font-bold">{t(s.title)}</p>
+                <p className="mt-1 text-sm text-mute">{t(s.subtitle)}</p>
+              </Link>
+            </Reveal>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

@@ -41,8 +41,8 @@ export default function Home() {
         {loading ? (
           <p className="text-mute">{t('checkingSignIn')}</p>
         ) : user ? (
-          <Link to="/subjects" className={buttonClass}>
-            {t('openSubjects')}
+          <Link to="/dashboard" className={buttonClass}>
+            {t('openDashboard')}
           </Link>
         ) : (
           <button
