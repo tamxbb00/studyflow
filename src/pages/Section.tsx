@@ -5,12 +5,14 @@ import { SECTIONS } from '../data/sections'
 import { SCHOOL_IDS } from '../data/tn'
 import ClassPage from './ClassPage'
 
-/* One page for every section for now. Each one gets its real folders in the next steps. */
+/* The dashboard cards open this page. School classes show their subjects; the two universities have their own pages. */
 export default function Section() {
   const { t } = useLang()
   const { id } = useParams()
   const section = SECTIONS.find((s) => s.id === id)
   if (!section) return <Navigate to="/dashboard" replace />
+  if (id === 'anna') return <Navigate to="/anna" replace />
+  if (id === 'bdu') return <Navigate to="/bdu" replace />
   if (id && SCHOOL_IDS.includes(id)) return <ClassPage classId={id} />
 
   return (

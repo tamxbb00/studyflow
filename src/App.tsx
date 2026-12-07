@@ -9,6 +9,15 @@ import Onboarding from './pages/Onboarding'
 import Dashboard from './pages/Dashboard'
 import Section from './pages/Section'
 import SubjectPage from './pages/SubjectPage'
+import AnnaRegulations from './pages/AnnaRegulations'
+import AnnaDepartments from './pages/AnnaDepartments'
+import AnnaProgramme from './pages/AnnaProgramme'
+import AnnaSubject from './pages/AnnaSubject'
+import BduProgrammes from './pages/BduProgrammes'
+import BduProgramme from './pages/BduProgramme'
+import BduSubject from './pages/BduSubject'
+import BduAllied from './pages/BduAllied'
+import BduRules from './pages/BduRules'
 import { enableRipple } from './lib/ripple'
 
 export default function App() {
@@ -54,6 +63,96 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <SubjectPage />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaRegulations />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/r2025"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaDepartments />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/r2025/:prog"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaProgramme />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/r2025/:prog/:sub"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaSubject />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bdu"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <BduProgrammes />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bdu/rules"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <BduRules />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bdu/allied/:id"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <BduAllied />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bdu/:prog"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <BduProgramme />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bdu/:prog/:sub"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <BduSubject />
               </RequireOnboarded>
             </RequireAuth>
           }
