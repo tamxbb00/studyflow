@@ -14,6 +14,7 @@ import AnnaDepartments from './pages/AnnaDepartments'
 import AnnaProgramme from './pages/AnnaProgramme'
 import AnnaSubject from './pages/AnnaSubject'
 import AnnaRules from './pages/AnnaRules'
+import AnnaCommon from './pages/AnnaCommon'
 import BduProgrammes from './pages/BduProgrammes'
 import BduProgramme from './pages/BduProgramme'
 import BduSubject from './pages/BduSubject'
@@ -94,6 +95,26 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <AnnaDepartments />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/r2025/rules"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaRules />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/r2025/common"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaCommon />
               </RequireOnboarded>
             </RequireAuth>
           }

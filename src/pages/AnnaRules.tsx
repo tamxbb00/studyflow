@@ -40,7 +40,7 @@ export default function AnnaRules() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/anna" className="text-sm text-mute hover:text-ink">← {tx('Anna University', 'அண்ணா பல்கலைக்கழகம்')}</Link>
+      <Link to="/anna/r2025" className="text-sm text-mute hover:text-ink">← {tx('Regulation 2025', 'ஒழுங்குமுறை 2025')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{tx('Exam rules and grading (R-2025)', 'தேர்வு விதிகளும் தரமும் (R-2025)')}</h1>
         <p className="text-sm text-mute">{tx('From the Anna University Academic Regulations 2025, affiliated colleges, B.E. / B.Tech.', 'அண்ணா பல்கலைக்கழக கல்வி விதிமுறைகள் 2025 (இணைப்புக் கல்லூரிகள், B.E. / B.Tech.) அடிப்படையில்.')}</p>
