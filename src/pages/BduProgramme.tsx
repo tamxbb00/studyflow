@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
+import { SetMineButton } from '../components/MyProgramme'
 import { useLang } from '../i18n/langContext'
 import { bduKey, useBdu } from '../lib/useBdu'
 
@@ -26,6 +27,8 @@ export default function BduProgramme() {
         <h1 className="text-2xl font-bold">{p.name}</h1>
         <p className="text-sm text-mute">{t('cardBdu')} · {t('bduRegulation')}</p>
       </Reveal>
+
+      {data.programmes.some((x) => x.id === p.id) && <SetMineButton storeKey="bduProgramme" id={p.id} />}
 
       {p.partial && <p className="rounded-xl border border-line bg-glass p-3 text-sm text-mute">{t('bduPartialNote')}</p>}
 

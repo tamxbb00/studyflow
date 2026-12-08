@@ -27,6 +27,17 @@ export default function AnnaDepartments() {
         <p className="text-mute">{t('r2025Sub')}</p>
       </Reveal>
 
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link to="/anna/r2025/rules" className="btn block rounded-2xl border border-ink bg-glass p-4 text-ink backdrop-blur-md">
+          <p className="font-bold">{t('annaRulesTitle')}</p>
+          <p className="text-sm text-mute">{t('annaRulesSub')}</p>
+        </Link>
+        <Link to="/anna/r2025/common" className="btn block rounded-2xl border border-line bg-glass p-4 text-ink backdrop-blur-md">
+          <p className="font-bold">{t('annaCommonTitle')}</p>
+          <p className="text-sm text-mute">{t('annaCommonSub')}</p>
+        </Link>
+      </div>
+
       <input
         type="search"
         value={q}

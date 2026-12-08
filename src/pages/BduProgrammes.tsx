@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Reveal from '../components/Reveal'
+import { MyProgrammeCard } from '../components/MyProgramme'
 import { useLang } from '../i18n/langContext'
 import { useBdu } from '../lib/useBdu'
 import type { BduGroup } from '../data/bdu'
@@ -42,6 +43,8 @@ export default function BduProgrammes() {
         <p className="font-bold">{t('bduRulesTitle')}</p>
         <p className="text-sm text-mute">{t('bduRulesSub')}</p>
       </Link>
+
+      <MyProgrammeCard storeKey="bduProgramme" list={data.programmes} linkTo={(id) => `/bdu/${id}`} guessFrom="course" />
 
       <input
         type="search"

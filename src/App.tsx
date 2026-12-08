@@ -13,6 +13,7 @@ import AnnaRegulations from './pages/AnnaRegulations'
 import AnnaDepartments from './pages/AnnaDepartments'
 import AnnaProgramme from './pages/AnnaProgramme'
 import AnnaSubject from './pages/AnnaSubject'
+import AnnaRules from './pages/AnnaRules'
 import BduProgrammes from './pages/BduProgrammes'
 import BduProgramme from './pages/BduProgramme'
 import BduSubject from './pages/BduSubject'
@@ -73,6 +74,16 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <AnnaRegulations />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/anna/rules"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <AnnaRules />
               </RequireOnboarded>
             </RequireAuth>
           }

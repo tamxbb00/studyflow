@@ -1,11 +1,13 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
+import { SetMineButton } from '../components/MyProgramme'
 import { useLang } from '../i18n/langContext'
 import { courseKey, useAnna } from '../lib/useAnna'
 
 /* One programme: choose a semester and see its courses. */
 export default function AnnaProgramme() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
+  const tx = (en: string, ta: string) => (lang === 'ta' ? ta : en)
   const { prog = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const data = useAnna()
@@ -23,7 +25,9 @@ export default function AnnaProgramme() {
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{p.name}</h1>
         <p className="text-sm text-mute">{p.faculty} · {t('r2025')}</p>
+        {p.total !== null && <p className="text-sm text-mute">{t('totalCredits')} ({tx('whole programme', 'முழுப் படிப்பு')}): {p.total}</p>}
       </Reveal>
+      <SetMineButton storeKey="annaProgramme" id={p.id} />
 
       {p.semesters.length === 0 && <p className="text-sm text-mute">{t('noSemesters')}</p>}
 
@@ -65,6 +69,20 @@ export default function AnnaProgramme() {
           {!current.verified && <p className="text-sm text-red-400">{t('unverifiedNote')}</p>}
         </div>
       )}
+
+      {p.extras.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-mute">{tx('Other courses in this curriculum', 'இந்தப் பாடத்திட்டத்தின் மற்ற பாடங்கள்')}</h2>
+          {p.extras.map((c) => (
+            <Link key={c.code} to={`/anna/r2025/${p.id}/${c.code}`} className="btn block rounded-xl border border-line bg-glass px-4 py-3 text-ink backdrop-blur-md">
+              <p className="font-semibold">{c.title}</p>
+              <p className="text-xs text-mute">{[c.code, c.credits !== null && `${c.credits} ${t('creditsLabel')}`].filter(Boolean).join(' · ')}</p>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      {p.semesters.length > 0 && <p className="text-xs text-mute">{tx('Programme elective choices are listed as streams in the official PDF.', 'விருப்பப் பாடத் தேர்வுகள் அதிகாரப்பூர்வ PDF-இல் துறைகளாகக் கொடுக்கப்பட்டுள்ளன.')}</p>}
 
       <div className="space-y-1">
         <a href={p.pdf} target="_blank" rel="noopener noreferrer" className="btn inline-block rounded-2xl border border-line bg-glass2 px-5 py-3 text-sm font-semibold text-ink">
