@@ -67,7 +67,8 @@ body {
 [data-aos].aos-in { opacity: 1; transform: none; }
 
 /* ---------- button ripple (add class "btn" to a button) ---------- */
-.btn { position: relative; overflow: hidden; }
+.btn { overflow: hidden; }
+.btn:not(.fixed):not(.absolute):not(.sticky) { position: relative; }
 .ripple { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; transform: scale(0); opacity: 0.3; animation: rip 0.6s ease-out forwards; }
 @keyframes rip { to { transform: scale(1); opacity: 0; } }
 

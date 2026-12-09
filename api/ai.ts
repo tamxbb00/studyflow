@@ -104,7 +104,7 @@ async function callProvider(p: Provider, messages: { role: string; content: stri
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({ model: env(p.modelEnv) || p.fallbackModel, messages, max_tokens: maxTokens, temperature: 0.3 }),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(60000),
     })
     if (!r.ok) {
       console.warn(`[ai] ${p.name} failed with status ${r.status}`)
@@ -125,12 +125,18 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   const url = env('VITE_SUPABASE_URL')
   const anon = env('VITE_SUPABASE_ANON_KEY')
   const token = bearer(req)
-  if (!url || !anon) return void res.status(503).json({ error: 'unavailable' })
+  if (!url || !anon) {
+    console.warn('[ai] VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY missing in .env.local')
+    return void res.status(503).json({ error: 'unavailable' })
+  }
   if (!token) return void res.status(401).json({ error: 'signin' })
 
   // 1. Who is asking?
   const who = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: `Bearer ${token}` } }).catch(() => null)
-  if (!who || !who.ok) return void res.status(401).json({ error: 'signin' })
+  if (!who || !who.ok) {
+    console.warn(`[ai] sign-in check failed (${who ? who.status : 'network'})`)
+    return void res.status(401).json({ error: 'signin' })
+  }
 
   // 2. Check the input.
   const b = (req.body ?? {}) as { task?: unknown; text?: unknown; question?: unknown; lang?: unknown }
@@ -147,7 +153,11 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     headers: { apikey: anon, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ max_calls: limit }),
   }).catch(() => null)
-  if (!bump || !bump.ok) return void res.status(503).json({ error: 'unavailable' })
+  if (!bump || !bump.ok) {
+    const why = bump ? await bump.text().catch(() => '') : 'no reply'
+    console.warn(`[ai] daily-limit check failed (${bump ? bump.status : 'network'}): ${why.slice(0, 200)}. Run supabase/003_all_upgrades.sql in Supabase.`)
+    return void res.status(503).json({ error: 'unavailable' })
+  }
   const used = Number(await bump.json())
   if (used < 0) return void res.status(429).json({ error: 'limit' })
 
@@ -174,5 +184,6 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     }
     return void res.status(200).json({ answer, provider: p.name, remaining: Math.max(0, limit - used) })
   }
+  console.warn('[ai] no AI service answered. Keys found: ' + (providers().filter((p) => env(p.keyEnv)).map((p) => p.name).join(', ') || 'none'))
   return void res.status(503).json({ error: 'unavailable' })
 }

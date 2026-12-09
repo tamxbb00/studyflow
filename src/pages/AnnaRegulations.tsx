@@ -29,7 +29,7 @@ export default function AnnaRegulations() {
           <p className="text-lg font-bold">{t('r2025')}</p>
           <p className="mt-1 text-sm text-mute">{t('r2025Sub')}</p>
         </Link>
-        <Link to="/anna/rules" className="btn block rounded-2xl border border-ink bg-glass p-5 text-ink backdrop-blur-md">
+        <Link to="/anna/r2025/rules" className="btn block rounded-2xl border border-ink bg-glass p-5 text-ink backdrop-blur-md">
           <p className="text-lg font-bold">{tx('Exam rules and grading', 'தேர்வு விதிகளும் தரமும்')}</p>
           <p className="mt-1 text-sm text-mute">{tx('Attendance, pass marks, grades, CGPA', 'வருகை, தேர்ச்சி மதிப்பெண், தரம், CGPA')}</p>
         </Link>

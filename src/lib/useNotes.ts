@@ -38,7 +38,8 @@ export async function uploadNote(userId: string, section: string, subject: strin
 
   const text = content ?? (await extractText(file))
   const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-  const path = `${userId}/${section}/${subject}/${Date.now()}-${safe}`
+  const part = (x: string) => x.replace(/[^a-zA-Z0-9._-]/g, '_') // storage keys reject characters such as ~
+  const path = `${userId}/${part(section)}/${part(subject)}/${Date.now()}-${safe}`
 
   const { error: upError } = await supabase.storage
     .from('notes')

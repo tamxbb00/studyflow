@@ -2,7 +2,8 @@
 export type Scale = 'anna' | 'bdu'
 
 export const GRADES: Record<Scale, [string, number][]> = {
-  anna: [['O', 10], ['A+', 9], ['A', 8], ['B+', 7], ['B', 6], ['RA', 0]],
+  // Anna University Regulations 2025 (Table 13): S, A+, A, B+, B, C+, C and U (fail).
+  anna: [['S', 10], ['A+', 9], ['A', 8], ['B+', 7], ['B', 6.5], ['C+', 6], ['C', 5], ['U', 0]],
   bdu: [['O', 10], ['A+', 9], ['A', 8], ['B+', 7], ['B', 6], ['C', 5], ['RA', 0]],
 }
 

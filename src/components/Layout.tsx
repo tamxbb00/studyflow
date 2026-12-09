@@ -5,6 +5,7 @@ import LanguageToggle from './LanguageToggle'
 import UserMenu from './UserMenu'
 import OfflineBanner from './OfflineBanner'
 import SelectionAsk from './SelectionAsk'
+import AskAiButton from './AskAiButton'
 import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
 
@@ -31,6 +32,7 @@ export default function Layout() {
 
       <OfflineBanner />
       <SelectionAsk />
+      <AskAiButton />
 
       <main className="relative z-10 flex-1 p-4">
         <Outlet />
