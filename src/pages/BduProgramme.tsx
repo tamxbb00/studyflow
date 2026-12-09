@@ -1,6 +1,5 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
-import { SetMineButton } from '../components/MyProgramme'
 import { useLang } from '../i18n/langContext'
 import { bduKey, useBdu } from '../lib/useBdu'
 
@@ -27,8 +26,6 @@ export default function BduProgramme() {
         <h1 className="text-2xl font-bold">{p.name}</h1>
         <p className="text-sm text-mute">{t('cardBdu')} · {t('bduRegulation')}</p>
       </Reveal>
-
-      {data.programmes.some((x) => x.id === p.id) && <SetMineButton storeKey="bduProgramme" id={p.id} />}
 
       {p.partial && <p className="rounded-xl border border-line bg-glass p-3 text-sm text-mute">{t('bduPartialNote')}</p>}
 
@@ -72,6 +69,20 @@ export default function BduProgramme() {
             </p>
           )}
           {current.cr !== null && !current.ok && <p className="text-sm text-red-400">{t('unverifiedNote')}</p>}
+        </div>
+      )}
+
+      {current && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(['qp', 'lab'] as const).map((k) => (
+            <Link
+              key={k}
+              to={`/folder/bdu/${p.id}/${k}/${current.sem}`}
+              className="btn block rounded-xl border border-line bg-glass2 px-4 py-3 font-semibold text-ink backdrop-blur-md"
+            >
+              {t(k === 'qp' ? 'qpTitle' : 'labTitle')}
+            </Link>
+          ))}
         </div>
       )}
 

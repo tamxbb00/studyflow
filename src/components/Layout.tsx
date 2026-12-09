@@ -3,6 +3,9 @@ import FluidBackground from './FluidBackground'
 import ThemeToggle from './ThemeToggle'
 import LanguageToggle from './LanguageToggle'
 import UserMenu from './UserMenu'
+import OfflineBanner from './OfflineBanner'
+import SelectionAsk from './SelectionAsk'
+import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -26,14 +29,19 @@ export default function Layout() {
         </div>
       </header>
 
+      <OfflineBanner />
+      <SelectionAsk />
+
       <main className="relative z-10 flex-1 p-4">
         <Outlet />
+        <p className="mt-8 text-center text-xs text-mute"><Link to="/privacy" className="underline">{t('privTitle')}</Link></p>
       </main>
 
       <nav className="sticky bottom-0 z-10 flex border-t border-line bg-glass backdrop-blur-md">
         <NavLink to="/" end className={linkClass}>{t('navHome')}</NavLink>
         <NavLink to="/dashboard" className={linkClass}>{t('navDashboard')}</NavLink>
         <NavLink to="/subjects" className={linkClass}>{t('navSubjects')}</NavLink>
+        <NavLink to="/search" className={linkClass}>{t('navSearch')}</NavLink>
       </nav>
     </div>
   )

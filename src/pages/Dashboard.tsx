@@ -3,6 +3,7 @@ import Reveal from '../components/Reveal'
 import { useLang } from '../i18n/langContext'
 import { useProfile } from '../lib/useProfile'
 import { SECTIONS } from '../data/sections'
+import TodayPanel from '../components/TodayPanel'
 
 export default function Dashboard() {
   const { t } = useLang()
@@ -15,6 +16,8 @@ export default function Dashboard() {
         <h1 className="text-3xl font-bold">{t('dashboardTitle')}</h1>
         <p className="mt-1 text-mute">{t('dashboardSub')}</p>
       </Reveal>
+
+      <TodayPanel />
 
       <div className="grid gap-3 sm:grid-cols-2">
         {SECTIONS.map((s, i) => {
@@ -38,6 +41,18 @@ export default function Dashboard() {
             </Reveal>
           )
         })}
+        <Reveal type="fade-up" delay={SECTIONS.length * 80}>
+          <Link to="/tools" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{t('dashToolsTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{t('dashToolsSub')}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 1) * 80}>
+          <Link to="/search" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{t('dashSearchTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{t('dashSearchSub')}</p>
+          </Link>
+        </Reveal>
       </div>
     </div>
   )

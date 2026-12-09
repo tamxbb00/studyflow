@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/authContext'
 import { useLang } from '../i18n/langContext'
 
@@ -79,11 +79,19 @@ export default function UserMenu() {
               <p className="truncate text-sm text-mute">{user.email}</p>
             </div>
           </div>
+          <Link
+            to="/account"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="btn mt-4 block w-full rounded-xl border border-line bg-glass px-4 py-2 text-center text-sm font-semibold text-ink"
+          >
+            {t('menuAccount')}
+          </Link>
           <button
             type="button"
             role="menuitem"
             onClick={handleLogout}
-            className="btn mt-4 w-full rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink"
+            className="btn mt-2 w-full rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink"
           >
             {t('logOut')}
           </button>

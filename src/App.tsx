@@ -13,13 +13,19 @@ import AnnaRegulations from './pages/AnnaRegulations'
 import AnnaDepartments from './pages/AnnaDepartments'
 import AnnaProgramme from './pages/AnnaProgramme'
 import AnnaSubject from './pages/AnnaSubject'
-import AnnaRules from './pages/AnnaRules'
-import AnnaCommon from './pages/AnnaCommon'
 import BduProgrammes from './pages/BduProgrammes'
 import BduProgramme from './pages/BduProgramme'
 import BduSubject from './pages/BduSubject'
 import BduAllied from './pages/BduAllied'
 import BduRules from './pages/BduRules'
+import FolderPage from './pages/FolderPage'
+import Search from './pages/Search'
+import Tools from './pages/Tools'
+import Scan from './pages/Scan'
+import Privacy from './pages/Privacy'
+import Account from './pages/Account'
+import Revise from './pages/Revise'
+import SemesterFolder from './pages/SemesterFolder'
 import { enableRipple } from './lib/ripple'
 
 export default function App() {
@@ -70,6 +76,75 @@ export default function App() {
           }
         />
         <Route
+          path="/search"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Search />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/tools"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Tools />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/scan"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Scan />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/account"
+          element={
+            <RequireAuth>
+              <Account />
+            </RequireAuth>
+          }
+        />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route
+          path="/revise"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Revise />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/folder/:section/:prog/:kind/:sem"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <SemesterFolder />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/subjects/:id"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <FolderPage />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/anna"
           element={
             <RequireAuth>
@@ -80,41 +155,11 @@ export default function App() {
           }
         />
         <Route
-          path="/anna/rules"
-          element={
-            <RequireAuth>
-              <RequireOnboarded>
-                <AnnaRules />
-              </RequireOnboarded>
-            </RequireAuth>
-          }
-        />
-        <Route
           path="/anna/r2025"
           element={
             <RequireAuth>
               <RequireOnboarded>
                 <AnnaDepartments />
-              </RequireOnboarded>
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/anna/r2025/rules"
-          element={
-            <RequireAuth>
-              <RequireOnboarded>
-                <AnnaRules />
-              </RequireOnboarded>
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/anna/r2025/common"
-          element={
-            <RequireAuth>
-              <RequireOnboarded>
-                <AnnaCommon />
               </RequireOnboarded>
             </RequireAuth>
           }

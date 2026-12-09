@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './authContext'
+import { extractText } from './extractText'
 
 export type Note = {
   id: string
@@ -12,15 +13,59 @@ export type Note = {
 }
 
 export const MAX_BYTES = 10 * 1024 * 1024
-const ALLOWED = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'ppt', 'pptx', 'txt']
+/* Each student's soft share of the free storage. The whole free plan is about 1 GB for everyone together. */
+export const STUDENT_QUOTA = 100 * 1024 * 1024
+export const ALLOWED = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'ppt', 'pptx', 'txt']
 
-export type UploadProblem = 'type' | 'size' | string
+export type UploadProblem = 'type' | 'size' | 'quota' | string
 
-/* The notes in one subject folder: list, upload, open and delete.
-   Files go to the private "notes" bucket under <user id>/..., the list lives in the notes table. */
+/* How many bytes this student has stored in total. */
+export async function usedBytes(): Promise<number> {
+  if (!supabase) return 0
+  const { data } = await supabase.from('notes').select('file_size')
+  return (data ?? []).reduce((sum: number, r: { file_size: number }) => sum + (r.file_size ?? 0), 0)
+}
+
+/* Saves one file into a subject folder: the file goes to the private bucket, a row goes in the notes table.
+   `content` is the readable text of the file, saved so search can find it.
+   Returns null when it worked, or 'type' / 'size' / 'quota' / an error message. */
+export async function uploadNote(userId: string, section: string, subject: string, file: File, content?: string): Promise<UploadProblem | null> {
+  if (!supabase) return 'Not signed in'
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  if (!ALLOWED.includes(ext)) return 'type'
+  if (file.size > MAX_BYTES) return 'size'
+  if ((await usedBytes()) + file.size > STUDENT_QUOTA) return 'quota'
+
+  const text = content ?? (await extractText(file))
+  const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+  const path = `${userId}/${section}/${subject}/${Date.now()}-${safe}`
+
+  const { error: upError } = await supabase.storage
+    .from('notes')
+    .upload(path, file, { contentType: file.type || undefined, upsert: false })
+  if (upError) return upError.message
+
+  const { error: rowError } = await supabase.from('notes').insert({
+    section,
+    subject,
+    file_name: file.name,
+    file_path: path,
+    file_size: file.size,
+    mime_type: file.type || null,
+    content: text,
+  })
+  if (rowError) {
+    await supabase.storage.from('notes').remove([path]) // do not leave an orphan file behind
+    return rowError.message
+  }
+  return null
+}
+
+/* The notes in one subject folder: list, upload, rename, move, open and delete. */
 export function useNotes(section: string, subject: string) {
   const { user } = useAuth()
   const [notes, setNotes] = useState<Note[]>([])
+  const [used, setUsed] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
@@ -37,10 +82,12 @@ export function useNotes(section: string, subject: string) {
         .eq('section', section)
         .eq('subject', subject)
         .order('created_at', { ascending: false })
+      const total = await usedBytes()
       if (cancelled) return
       if (readError) setError(readError.message)
       else {
         setNotes(data as Note[])
+        setUsed(total)
         setError(null)
       }
       setLoading(false)
@@ -54,33 +101,29 @@ export function useNotes(section: string, subject: string) {
 
   const refresh = useCallback(() => setTick((n) => n + 1), [])
 
-  /* Returns null when it worked, or 'type' / 'size' / an error message. */
+  /* Returns null when it worked, or 'type' / 'size' / 'quota' / an error message. */
   async function upload(file: File): Promise<UploadProblem | null> {
-    if (!supabase || !user) return 'Not signed in'
-    const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
-    if (!ALLOWED.includes(ext)) return 'type'
-    if (file.size > MAX_BYTES) return 'size'
+    if (!user) return 'Not signed in'
+    const problem = await uploadNote(user.id, section, subject, file)
+    if (!problem) refresh()
+    return problem
+  }
 
-    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-    const path = `${user.id}/${section}/${subject}/${Date.now()}-${safe}`
+  async function rename(note: Note, name: string): Promise<string | null> {
+    if (!supabase) return 'Not signed in'
+    const clean = name.trim().slice(0, 150)
+    if (!clean) return null
+    const { error: e } = await supabase.from('notes').update({ file_name: clean }).eq('id', note.id)
+    if (e) return e.message
+    refresh()
+    return null
+  }
 
-    const { error: upError } = await supabase.storage
-      .from('notes')
-      .upload(path, file, { contentType: file.type || undefined, upsert: false })
-    if (upError) return upError.message
-
-    const { error: rowError } = await supabase.from('notes').insert({
-      section,
-      subject,
-      file_name: file.name,
-      file_path: path,
-      file_size: file.size,
-      mime_type: file.type || null,
-    })
-    if (rowError) {
-      await supabase.storage.from('notes').remove([path]) // do not leave an orphan file behind
-      return rowError.message
-    }
+  /* Moves a note to another folder in the same section. The file itself stays where it is. */
+  async function move(note: Note, toSubject: string): Promise<string | null> {
+    if (!supabase) return 'Not signed in'
+    const { error: e } = await supabase.from('notes').update({ subject: toSubject }).eq('id', note.id)
+    if (e) return e.message
     refresh()
     return null
   }
@@ -108,5 +151,5 @@ export function useNotes(section: string, subject: string) {
     return null
   }
 
-  return { notes, loading, error, upload, remove, open }
+  return { notes, used, loading, error, upload, rename, move, remove, open }
 }

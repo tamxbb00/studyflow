@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { useLang } from '../i18n/langContext'
-import { useNotes, type Note } from '../lib/useNotes'
+import { STUDENT_QUOTA, useNotes, type Note } from '../lib/useNotes'
+import AiHelper from './AiHelper'
+import NoteReader from './NoteReader'
 
 function size(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -10,16 +12,27 @@ function size(bytes: number): string {
 const smallButton = 'btn rounded-xl border border-line bg-glass2 px-3 py-1.5 text-sm font-semibold text-ink'
 
 /* The "My notes" folder of one subject: upload, open and delete files. */
-export default function NotesFolder({ section, subject }: { section: string; subject: string }) {
+export default function NotesFolder({
+  section,
+  subject,
+  moveTargets,
+}: {
+  section: string
+  subject: string
+  moveTargets?: { id: string; name: string }[]
+}) {
   const { t } = useLang()
-  const { notes, loading, error, upload, remove, open } = useNotes(section, subject)
+  const { notes, used, loading, error, upload, rename, move, remove, open } = useNotes(section, subject)
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [helpNote, setHelpNote] = useState<Note | null>(null)
+  const [readNote, setReadNote] = useState<Note | null>(null)
 
   function explain(problem: string): string {
     if (problem === 'type') return t('fileType')
     if (problem === 'size') return t('fileTooBig')
+    if (problem === 'quota') return t('quotaFull')
     return t('uploadFailed', { message: problem })
   }
 
@@ -40,6 +53,19 @@ export default function NotesFolder({ section, subject }: { section: string; sub
 
   async function handleOpen(note: Note) {
     const problem = await open(note)
+    if (problem) setMessage(t('uploadFailed', { message: problem }))
+  }
+
+  async function handleRename(note: Note) {
+    const name = window.prompt(t('renamePrompt'), note.file_name)
+    if (name === null) return
+    const problem = await rename(note, name)
+    if (problem) setMessage(t('uploadFailed', { message: problem }))
+  }
+
+  async function handleMove(note: Note, to: string) {
+    if (!to) return
+    const problem = await move(note, to)
     if (problem) setMessage(t('uploadFailed', { message: problem }))
   }
 
@@ -66,6 +92,12 @@ export default function NotesFolder({ section, subject }: { section: string; sub
         />
       </div>
       <p className="text-xs text-mute">{t('notesHint')}</p>
+      <div className="space-y-1">
+        <div className="h-1.5 overflow-hidden rounded-full bg-glass2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((used / STUDENT_QUOTA) * 100))} aria-label={t('storageUsed')}>
+          <div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, (used / STUDENT_QUOTA) * 100)}%` }} />
+        </div>
+        <p className="text-xs text-mute">{t('storageUsed')}: {size(used)} / {size(STUDENT_QUOTA)}</p>
+      </div>
 
       {message && <p className="text-sm text-red-400">{message}</p>}
       {error && <p className="text-sm text-red-400">{t('notesLoadFailed', { message: error })}</p>}
@@ -74,14 +106,36 @@ export default function NotesFolder({ section, subject }: { section: string; sub
 
       <ul className="space-y-2">
         {notes.map((n) => (
-          <li key={n.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-glass2 px-3 py-2">
+          <li key={n.id} className="space-y-2 rounded-xl border border-line bg-glass2 px-3 py-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{n.file_name}</p>
               <p className="text-xs text-mute">
                 {size(n.file_size)} · {new Date(n.created_at).toLocaleDateString()}
               </p>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={smallButton} onClick={() => setReadNote(n)}>
+                {t('readNote')}
+              </button>
+              <button type="button" className={smallButton} onClick={() => setHelpNote(n)}>
+                {t('aiHelp')}
+              </button>
+              <button type="button" className={smallButton} onClick={() => void handleRename(n)}>
+                {t('renameFile')}
+              </button>
+              {moveTargets && moveTargets.length > 0 && (
+                <select
+                  value=""
+                  onChange={(e) => void handleMove(n, e.target.value)}
+                  aria-label={t('moveTo')}
+                  className="rounded-xl border border-line bg-glass2 px-2 py-1.5 text-sm font-semibold text-ink"
+                >
+                  <option value="">{t('moveTo')}</option>
+                  {moveTargets.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+              )}
               <button type="button" className={smallButton} onClick={() => void handleOpen(n)}>
                 {t('openFile')}
               </button>
@@ -92,6 +146,8 @@ export default function NotesFolder({ section, subject }: { section: string; sub
           </li>
         ))}
       </ul>
+      {helpNote && <AiHelper note={helpNote} onClose={() => setHelpNote(null)} />}
+      {readNote && <NoteReader note={readNote} onClose={() => setReadNote(null)} />}
     </section>
   )
 }
