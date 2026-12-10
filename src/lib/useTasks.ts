@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { useAuth } from './authContext'
 import { dayKey } from './focusLog'
 
-export type Task = { id: string; title: string; day: string; done: boolean }
+export type Task = { id: string; title: string; day: string; done: boolean; deadline: string | null }
 export const MAX_TASKS_PER_DAY = 3
 
 /* Today's and yesterday's tasks. A calm plan: at most 3 main tasks a day. */
@@ -23,7 +23,7 @@ export function useTasks() {
     async function load() {
       const { data, error: e } = await client
         .from('tasks')
-        .select('id,title,day,done')
+        .select('id,title,day,done,deadline')
         .gte('day', yesterday)
         .order('created_at', { ascending: true })
       if (cancelled) return
@@ -41,9 +41,10 @@ export function useTasks() {
 
   const refresh = useCallback(() => setTick((n) => n + 1), [])
 
-  async function add(title: string): Promise<string | null> {
+  /* deadline is "HH:MM" on the same day. */
+  async function add(title: string, deadline?: string): Promise<string | null> {
     if (!supabase) return 'Not signed in'
-    const { error: e } = await supabase.from('tasks').insert({ title: title.trim().slice(0, 120), day: today })
+    const { error: e } = await supabase.from('tasks').insert({ title: title.trim().slice(0, 120), day: today, deadline: deadline ?? null })
     if (e) return e.message
     refresh()
     return null
@@ -55,11 +56,19 @@ export function useTasks() {
     await supabase.from('tasks').update({ done: !task.done }).eq('id', task.id)
   }
 
+  /* A task that did not get done today can move to tomorrow, and get a new deadline there. */
+  async function moveTomorrow(task: Task): Promise<void> {
+    if (!supabase) return
+    const tomorrow = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+    await supabase.from('tasks').update({ day: tomorrow, deadline: null, done: false }).eq('id', task.id)
+    refresh()
+  }
+
   async function remove(task: Task): Promise<void> {
     if (!supabase) return
     await supabase.from('tasks').delete().eq('id', task.id)
     refresh()
   }
 
-  return { today: tasks?.filter((x) => x.day === today) ?? null, yesterday: tasks?.filter((x) => x.day === yesterday) ?? null, error, add, toggle, remove }
+  return { today: tasks?.filter((x) => x.day === today) ?? null, yesterday: tasks?.filter((x) => x.day === yesterday) ?? null, error, add, toggle, remove, moveTomorrow }
 }

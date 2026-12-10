@@ -5,14 +5,20 @@ import Reveal from '../components/Reveal'
 import { useLang } from '../i18n/langContext'
 import { useAuth } from '../lib/authContext'
 import { supabase } from '../lib/supabase'
+import { useProfile } from '../lib/useProfile'
+import type { Key } from '../i18n/translations'
+
+const LEVEL_CARD: Record<string, Key> = { '10': 'card10', '11': 'card11', '12': 'card12', anna: 'cardAnna', bdu: 'cardBdu' }
 
 const card = 'space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md'
 const button = 'btn rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50'
 
 /* Account: install the app, download all my data, delete my account. */
 export default function Account() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { user, signOut } = useAuth()
+  const { profile } = useProfile()
+  const tx = (en: string, ta: string) => (lang === 'ta' ? ta : en)
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [typed, setTyped] = useState('')
@@ -40,6 +46,17 @@ export default function Account() {
     a.click()
     URL.revokeObjectURL(url)
     setBusy(false)
+  }
+
+  /* Opens the sign-up questions again, so the class or programme can be changed. Notes and folders are not touched. */
+  async function redoSignUp() {
+    if (!supabase || !user) return
+    if (!window.confirm(tx('Your sign-up questions will be asked again. Your notes and folders stay.', 'உங்கள் பதிவுக் கேள்விகள் மீண்டும் கேட்கப்படும். உங்கள் குறிப்புகளும் கோப்புறைகளும் அப்படியே இருக்கும்.'))) return
+    setBusy(true)
+    const { error } = await supabase.from('profiles').update({ onboarding_done: false }).eq('id', user.id)
+    setBusy(false)
+    if (error) setMessage(t('uploadFailed', { message: error.message }))
+    else navigate('/welcome', { replace: true })
   }
 
   async function deleteAccount() {
@@ -82,6 +99,16 @@ export default function Account() {
         <h2 className="text-lg font-bold">{t('installTitle')}</h2>
         <p className="text-sm text-mute">{t('installHint')}</p>
         <InstallButton />
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-bold">{tx('My class or programme', 'என் வகுப்பு அல்லது படிப்பு')}</h2>
+        <p className="text-sm text-mute">
+          {tx('Saved at sign-up:', 'பதிவின்போது சேமித்தது:')}{' '}
+          <span className="font-semibold text-ink">{LEVEL_CARD[String(profile?.answers?.level ?? '')] ? t(LEVEL_CARD[String(profile?.answers?.level)]) : '–'}</span>
+        </p>
+        <p className="text-sm text-mute">{tx('The "Your class" tag on the dashboard follows this. If it is wrong, redo the sign-up questions.', 'டாஷ்போர்டில் உள்ள "உங்கள் வகுப்பு" குறி இதைப் பின்பற்றும். தவறாக இருந்தால் பதிவுக் கேள்விகளை மீண்டும் நிரப்புங்கள்.')}</p>
+        <button type="button" disabled={busy} onClick={() => void redoSignUp()} className={button}>{tx('Change my class', 'என் வகுப்பை மாற்று')}</button>
       </section>
 
       <section className={card}>

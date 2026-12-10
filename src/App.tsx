@@ -29,6 +29,7 @@ import Account from './pages/Account'
 import Revise from './pages/Revise'
 import SemesterFolder from './pages/SemesterFolder'
 import { enableRipple } from './lib/ripple'
+import PlanSettings from './pages/PlanSettings'
 
 export default function App() {
   useEffect(() => enableRipple(), [])
@@ -103,6 +104,16 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <Scan />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/plan-settings"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <PlanSettings />
               </RequireOnboarded>
             </RequireAuth>
           }

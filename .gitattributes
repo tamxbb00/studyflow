@@ -1,0 +1,4 @@
+# Keep the same line endings on every computer, so Git does not show whole files as changed.
+* text=auto eol=lf
+*.png binary
+*.zip binary

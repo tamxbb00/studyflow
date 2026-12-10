@@ -67,5 +67,15 @@ export function useProfile() {
     }
   }, [user])
 
-  return { profile, loading, error }
+  /* Saves some answers (for example travel time or tuition) into the profile, keeping the others. Returns null when it worked. */
+  async function saveAnswers(patch: Record<string, unknown>): Promise<string | null> {
+    if (!supabase || !profile) return 'Not signed in'
+    const answers = { ...profile.answers, ...patch }
+    const { error: e } = await supabase.from('profiles').update({ answers }).eq('id', profile.id)
+    if (e) return e.message
+    setProfile({ ...profile, answers })
+    return null
+  }
+
+  return { profile, loading, error, saveAnswers }
 }

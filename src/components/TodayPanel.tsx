@@ -1,39 +1,57 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
+import { daysUntil } from '../lib/dates'
+import { dayKey } from '../lib/focusLog'
+import { useDueCards } from '../lib/useDueCards'
+import { useNow } from '../lib/useNow'
 import { useProfile } from '../lib/useProfile'
-import { MAX_TASKS_PER_DAY, useTasks } from '../lib/useTasks'
+import { useTasks } from '../lib/useTasks'
+import { useTodayPlan } from '../lib/useTodayPlan'
+import DailyAsk from './DailyAsk'
 import FocusTimer from './FocusTimer'
 import StudyPlan from './StudyPlan'
-import { Link } from 'react-router-dom'
-import { useDueCards } from '../lib/useDueCards'
-import { daysUntil } from '../lib/dates'
+import TasksCard from './TasksCard'
 
 const card = 'space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md'
+const SKIP_KEY = 'studyflow-ask-skip'
 
-/* The top of the dashboard: exam countdown, today's 3 tasks, yesterday's work, and the focus timer. */
+/* The top of the dashboard: exam countdown, the daily question, today's plan and tasks with deadlines, revision, and the focus timer. */
 export default function TodayPanel() {
   const { t } = useLang()
   const { profile } = useProfile()
-  const { today, yesterday, error, add, toggle, remove } = useTasks()
+  const { today, yesterday, error, add, toggle, remove, moveTomorrow } = useTasks()
   const { cards: dueCards } = useDueCards()
-  const [title, setTitle] = useState('')
-  const [message, setMessage] = useState<string | null>(null)
+  const now = useNow(30)
+  const [skipped, setSkipped] = useState(() => {
+    try {
+      return localStorage.getItem(SKIP_KEY) === dayKey(new Date())
+    } catch {
+      return false
+    }
+  })
 
   const answers = (profile?.answers ?? {}) as Record<string, string | undefined>
+  const plan = useTodayPlan(answers, dueCards?.length ?? 0, now)
   const exam = answers.examName?.trim()
   const left = answers.examDate ? daysUntil(answers.examDate) : null
 
-  async function addTask() {
-    if (!title.trim()) return
-    const problem = await add(title)
-    if (problem) setMessage(t('uploadFailed', { message: problem }))
-    else {
-      setTitle('')
-      setMessage(null)
+  async function saveDay(items: { title: string; deadline: string }[]): Promise<string | null> {
+    for (const item of items) {
+      const problem = await add(item.title, item.deadline)
+      if (problem) return problem
     }
+    return null
   }
 
-  const doneYesterday = yesterday?.filter((x) => x.done).length ?? 0
+  function skipToday() {
+    try {
+      localStorage.setItem(SKIP_KEY, dayKey(new Date()))
+    } catch {
+      /* ignore */
+    }
+    setSkipped(true)
+  }
 
   return (
     <div className="space-y-3">
@@ -50,53 +68,11 @@ export default function TodayPanel() {
         )}
       </section>
 
-      <StudyPlan
-        answers={answers}
-        dueCards={dueCards?.length ?? 0}
-        canUseAsTasks={today !== null && today.length === 0}
-        onUseAsTasks={async (titles) => {
-          for (const title of titles.slice(0, MAX_TASKS_PER_DAY)) await add(title)
-        }}
-      />
+      {today !== null && today.length === 0 && !skipped && <DailyAsk plan={plan} now={now} onSave={saveDay} onSkip={skipToday} />}
 
-      <section className={card}>
-        <h2 className="text-lg font-bold">{t('todayTasks')}</h2>
-        {error && <p className="text-sm text-red-400">{t('uploadFailed', { message: error })}</p>}
-        {today && today.length === 0 && <p className="text-sm text-mute">{t('tasksEmpty')}</p>}
-        <ul className="space-y-2">
-          {today?.map((x) => (
-            <li key={x.id} className="flex items-center gap-3 rounded-xl border border-line bg-glass2 px-3 py-2">
-              <input type="checkbox" checked={x.done} onChange={() => void toggle(x)} aria-label={x.title} className="h-5 w-5 shrink-0" />
-              <span className={`min-w-0 flex-1 break-words text-sm ${x.done ? 'text-mute line-through' : ''}`}>{x.title}</span>
-              <button type="button" onClick={() => void remove(x)} aria-label={t('deleteFile')} className="text-sm text-mute hover:text-ink">✕</button>
-            </li>
-          ))}
-        </ul>
-        {today && today.length < MAX_TASKS_PER_DAY ? (
-          <div className="flex gap-2">
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void addTask()
-              }}
-              maxLength={120}
-              placeholder={t('taskPlaceholder')}
-              aria-label={t('taskPlaceholder')}
-              className="min-w-0 flex-1 rounded-xl border border-line bg-glass2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
-            />
-            <button type="button" disabled={!title.trim()} onClick={() => void addTask()} className="btn rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50">
-              {t('taskAdd')}
-            </button>
-          </div>
-        ) : (
-          today && <p className="text-xs text-mute">{t('tasksFull')}</p>
-        )}
-        {message && <p className="text-sm text-red-400">{message}</p>}
-        {yesterday && yesterday.length > 0 && (
-          <p className="text-xs text-mute">{t('yesterdayWork', { done: String(doneYesterday), total: String(yesterday.length) })}</p>
-        )}
-      </section>
+      <StudyPlan plan={plan} dueCards={dueCards?.length ?? 0} />
+
+      <TasksCard today={today} yesterday={yesterday} error={error} now={now} add={add} toggle={toggle} remove={remove} moveTomorrow={moveTomorrow} />
 
       <section className={card}>
         <h2 className="text-lg font-bold">{t('reviseTitle')}</h2>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import MyFolders from '../components/MyFolders'
 import Reveal from '../components/Reveal'
 import { useLang } from '../i18n/langContext'
 import { useMine } from '../lib/useMine'
@@ -122,6 +123,8 @@ export default function Subjects() {
       {!loading && !level && (
         <p className="text-sm text-mute">{tx('Finish the sign-up questions to see your subjects here.', 'உங்கள் பாடங்களை இங்கே காண பதிவுக் கேள்விகளை முடிக்கவும்.')}</p>
       )}
+
+      {!loading && <MyFolders />}
     </div>
   )
 }
