@@ -5,9 +5,9 @@ export type SortResult =
   | { ok: true; sorted: false; confidence: number }
   | { ok: false; reason: 'signin' | 'limit' | 'unavailable' | 'network' | 'bad' }
 
-/* Asks the StudyFlow server (/api/sort) which folder a file belongs in. Claude decides there; the key never reaches the browser.
+/* Asks the StudyFlow server (/api/sort) which folder a file belongs in. An AI service decides there; the key never reaches the browser.
    Only the file name, the first 2000 characters of the text and the folder names are sent. */
-export async function sortWithClaude(file: { name: string; text: string }, folderNames: string[]): Promise<SortResult> {
+export async function sortWithAi(file: { name: string; text: string }, folderNames: string[]): Promise<SortResult> {
   if (!supabase) return { ok: false, reason: 'signin' }
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token

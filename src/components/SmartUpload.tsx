@@ -3,7 +3,7 @@ import { useLang } from '../i18n/langContext'
 import { useAuth } from '../lib/authContext'
 import { addKeywords, isSure, learnWords, rankFolders } from '../lib/autosort'
 import { extractText } from '../lib/extractText'
-import { sortWithClaude } from '../lib/sortAi'
+import { sortWithAi } from '../lib/sortAi'
 import { uploadNote } from '../lib/useNotes'
 import type { Folder } from '../lib/useFolders'
 
@@ -11,7 +11,7 @@ type Item = {
   key: string
   file: File
   text: string
-  by: 'claude' | 'keywords'
+  by: 'ai' | 'keywords'
   confidence: number
   sure: boolean
   choice: string
@@ -22,9 +22,9 @@ type Item = {
 
 const smallButton = 'btn rounded-xl border border-line bg-glass2 px-3 py-1.5 text-sm font-semibold text-ink'
 
-/* Upload a file and Claude suggests the folder (through the server function /api/sort).
-   A folder is chosen for the student only when Claude is at least 50% sure. Otherwise the file stays "Unsorted" until the student picks.
-   If Claude cannot be reached, the on-device keyword match is used, and it also chooses only when it is clearly sure. */
+/* Upload a file and AI suggests the folder (through the server function /api/sort).
+   A folder is chosen for the student only when the AI is at least 50% sure. Otherwise the file stays "Unsorted" until the student picks.
+   If the AI cannot be reached, the on-device keyword match is used, and it also chooses only when it is clearly sure. */
 export default function SmartUpload({
   folders,
   onLearn,
@@ -40,18 +40,18 @@ export default function SmartUpload({
   const tx = (en: string, ta: string) => (lang === 'ta' ? ta : en)
 
   async function decide(file: File, text: string): Promise<Omit<Item, 'key' | 'file' | 'text' | 'state' | 'message'>> {
-    const claude = await sortWithClaude({ name: file.name, text }, folders.map((f) => f.name))
-    if (claude.ok) {
-      const hit = claude.sorted ? folders.find((f) => f.name === claude.folder) : undefined
-      return { by: 'claude', confidence: claude.confidence, sure: !!hit, choice: hit ? hit.id : '', note: null }
+    const ai = await sortWithAi({ name: file.name, text }, folders.map((f) => f.name))
+    if (ai.ok) {
+      const hit = ai.sorted ? folders.find((f) => f.name === ai.folder) : undefined
+      return { by: 'ai', confidence: ai.confidence, sure: !!hit, choice: hit ? hit.id : '', note: null }
     }
-    // Claude could not answer: fall back to the keyword match on this device. Choose a folder only when it is clearly the winner.
+    // The AI could not answer: fall back to the keyword match on this device. Choose a folder only when it is clearly the winner.
     const ranked = rankFolders({ name: file.name, text }, folders)
     const sure = isSure(ranked)
     const note =
-      claude.reason === 'limit'
+      ai.reason === 'limit'
         ? tx('Daily sort limit reached, so the keyword match was used.', 'இன்றைய வகைப்படுத்தும் வரம்பு முடிந்தது, எனவே சொல் பொருத்தம் பயன்படுத்தப்பட்டது.')
-        : tx('Claude could not be reached, so the keyword match was used.', 'Claude-ஐத் தொடர்பு கொள்ள முடியவில்லை, எனவே சொல் பொருத்தம் பயன்படுத்தப்பட்டது.')
+        : tx('AI could not be reached, so the keyword match was used.', 'AI-ஐத் தொடர்பு கொள்ள முடியவில்லை, எனவே சொல் பொருத்தம் பயன்படுத்தப்பட்டது.')
     return { by: 'keywords', confidence: 0, sure, choice: sure ? ranked[0].id : '', note }
   }
 
@@ -92,10 +92,10 @@ export default function SmartUpload({
   function verdictText(i: Item): string {
     if (i.sure) {
       const base = t('looksLike', { name: name(i.choice) })
-      return i.by === 'claude' ? `${base} (${Math.round(i.confidence * 100)}%)` : base
+      return i.by === 'ai' ? `${base} (${Math.round(i.confidence * 100)}%)` : base
     }
-    return i.by === 'claude'
-      ? tx('Unsorted. Claude is not sure, so please pick a folder.', 'வகைப்படுத்தப்படவில்லை. Claude-க்கு உறுதியாகத் தெரியவில்லை, எனவே கோப்புறையைத் தேர்ந்தெடுங்கள்.')
+    return i.by === 'ai'
+      ? tx('Unsorted. AI is not sure, so please pick a folder.', 'வகைப்படுத்தப்படவில்லை. AI-க்கு உறுதியாகத் தெரியவில்லை, எனவே கோப்புறையைத் தேர்ந்தெடுங்கள்.')
       : t('noMatch')
   }
 
