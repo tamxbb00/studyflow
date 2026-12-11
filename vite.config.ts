@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-/* While you run `npm run dev`, this serves /api/ai from api/ai.ts, the same file Vercel runs after deploying.
+/* While you run `npm run dev`, this serves /api/ai and /api/sort from api/ai.ts and api/sort.ts, the same files Vercel runs after deploying.
    The secret keys are read from .env.local here, on the server side only. Restart `npm run dev` after editing .env.local. */
 function apiDev(): Plugin {
   return {
@@ -12,7 +12,7 @@ function apiDev(): Plugin {
       for (const [k, v] of Object.entries(loadEnv(server.config.mode, process.cwd(), ''))) {
         if (process.env[k] === undefined) process.env[k] = v
       }
-      server.middlewares.use('/api/ai', (req, res) => {
+      for (const route of ['ai', 'sort']) server.middlewares.use(`/api/${route}`, (req, res) => {
         const chunks: Buffer[] = []
         req.on('data', (c: Buffer) => chunks.push(c))
         req.on('end', () => {
@@ -34,10 +34,10 @@ function apiDev(): Plugin {
               } catch {
                 body = {}
               }
-              const mod = await server.ssrLoadModule('/api/ai.ts')
+              const mod = await server.ssrLoadModule(`/api/${route}.ts`)
               await (mod.default as (a: unknown, b: unknown) => Promise<void>)({ method: req.method, headers: req.headers, body }, reply)
             } catch (e) {
-              console.error('[ai] server error', e)
+              console.error(`[${route}] server error`, e)
               reply.status(500).json({ error: 'unavailable' })
             }
           })()

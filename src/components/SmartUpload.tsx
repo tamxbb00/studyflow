@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { useLang } from '../i18n/langContext'
 import { useAuth } from '../lib/authContext'
-import { addKeywords, isSure, learnWords, rankFolders, type Ranked } from '../lib/autosort'
+import { addKeywords, isSure, learnWords, rankFolders } from '../lib/autosort'
 import { extractText } from '../lib/extractText'
+import { sortWithClaude } from '../lib/sortAi'
 import { uploadNote } from '../lib/useNotes'
 import type { Folder } from '../lib/useFolders'
 
@@ -10,16 +11,20 @@ type Item = {
   key: string
   file: File
   text: string
-  ranked: Ranked[]
+  by: 'claude' | 'keywords'
+  confidence: number
   sure: boolean
   choice: string
+  note: string | null
   state: 'ask' | 'saving' | 'done'
   message: string | null
 }
 
 const smallButton = 'btn rounded-xl border border-line bg-glass2 px-3 py-1.5 text-sm font-semibold text-ink'
 
-/* Upload a file and the site suggests the folder. The student confirms, and the folder learns from the answer. */
+/* Upload a file and Claude suggests the folder (through the server function /api/sort).
+   A folder is chosen for the student only when Claude is at least 50% sure. Otherwise the file stays "Unsorted" until the student picks.
+   If Claude cannot be reached, the on-device keyword match is used, and it also chooses only when it is clearly sure. */
 export default function SmartUpload({
   folders,
   onLearn,
@@ -27,11 +32,28 @@ export default function SmartUpload({
   folders: Folder[]
   onLearn: (id: string, keywords: string) => Promise<string | null>
 }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { user } = useAuth()
   const input = useRef<HTMLInputElement>(null)
   const [items, setItems] = useState<Item[]>([])
   const [reading, setReading] = useState(false)
+  const tx = (en: string, ta: string) => (lang === 'ta' ? ta : en)
+
+  async function decide(file: File, text: string): Promise<Omit<Item, 'key' | 'file' | 'text' | 'state' | 'message'>> {
+    const claude = await sortWithClaude({ name: file.name, text }, folders.map((f) => f.name))
+    if (claude.ok) {
+      const hit = claude.sorted ? folders.find((f) => f.name === claude.folder) : undefined
+      return { by: 'claude', confidence: claude.confidence, sure: !!hit, choice: hit ? hit.id : '', note: null }
+    }
+    // Claude could not answer: fall back to the keyword match on this device. Choose a folder only when it is clearly the winner.
+    const ranked = rankFolders({ name: file.name, text }, folders)
+    const sure = isSure(ranked)
+    const note =
+      claude.reason === 'limit'
+        ? tx('Daily sort limit reached, so the keyword match was used.', 'இன்றைய வகைப்படுத்தும் வரம்பு முடிந்தது, எனவே சொல் பொருத்தம் பயன்படுத்தப்பட்டது.')
+        : tx('Claude could not be reached, so the keyword match was used.', 'Claude-ஐத் தொடர்பு கொள்ள முடியவில்லை, எனவே சொல் பொருத்தம் பயன்படுத்தப்பட்டது.')
+    return { by: 'keywords', confidence: 0, sure, choice: sure ? ranked[0].id : '', note }
+  }
 
   async function pick(files: FileList | null) {
     if (!files || files.length === 0 || folders.length === 0) return
@@ -39,18 +61,8 @@ export default function SmartUpload({
     const added: Item[] = []
     for (const file of Array.from(files)) {
       const text = await extractText(file)
-      const ranked = rankFolders({ name: file.name, text }, folders)
-      const sure = isSure(ranked)
-      added.push({
-        key: `${file.name}-${file.size}-${Date.now()}-${added.length}`,
-        file,
-        text,
-        ranked,
-        sure,
-        choice: ranked[0] && ranked[0].score > 0 ? ranked[0].id : '',
-        state: 'ask',
-        message: null,
-      })
+      const verdict = await decide(file, text)
+      added.push({ key: `${file.name}-${file.size}-${Date.now()}-${added.length}`, file, text, ...verdict, state: 'ask', message: null })
     }
     setItems((old) => [...added, ...old])
     setReading(false)
@@ -66,7 +78,7 @@ export default function SmartUpload({
     patch(item.key, { state: 'saving', message: null })
     const problem = await uploadNote(user.id, 'mine', folder.id, item.file, item.text)
     if (problem) {
-      const text = problem === 'type' ? t('fileType') : problem === 'size' ? t('fileTooBig') : problem === 'quota' ? t('quotaFull') : problem === 'quota' ? t('quotaFull') : t('uploadFailed', { message: problem })
+      const text = problem === 'type' ? t('fileType') : problem === 'size' ? t('fileTooBig') : problem === 'quota' ? t('quotaFull') : t('uploadFailed', { message: problem })
       patch(item.key, { state: 'ask', message: text })
       return
     }
@@ -76,6 +88,16 @@ export default function SmartUpload({
   }
 
   const name = (id: string) => folders.find((f) => f.id === id)?.name ?? ''
+
+  function verdictText(i: Item): string {
+    if (i.sure) {
+      const base = t('looksLike', { name: name(i.choice) })
+      return i.by === 'claude' ? `${base} (${Math.round(i.confidence * 100)}%)` : base
+    }
+    return i.by === 'claude'
+      ? tx('Unsorted. Claude is not sure, so please pick a folder.', 'வகைப்படுத்தப்படவில்லை. Claude-க்கு உறுதியாகத் தெரியவில்லை, எனவே கோப்புறையைத் தேர்ந்தெடுங்கள்.')
+      : t('noMatch')
+  }
 
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md">
@@ -108,9 +130,8 @@ export default function SmartUpload({
               <p className="text-sm text-mute">{i.message}</p>
             ) : (
               <>
-                <p className="text-sm text-mute">
-                  {i.sure ? t('looksLike', { name: name(i.choice) }) : i.choice ? t('notSureTop', { name: name(i.choice) }) : t('noMatch')}
-                </p>
+                <p className="text-sm text-mute">{verdictText(i)}</p>
+                {i.note && <p className="text-xs text-mute">{i.note}</p>}
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={i.choice}
@@ -118,10 +139,10 @@ export default function SmartUpload({
                     aria-label={t('whichFolder')}
                     className="min-w-0 flex-1 rounded-xl border border-line bg-glass px-3 py-2 text-sm text-ink"
                   >
-                    <option value="">{t('whichFolder')}</option>
-                    {i.ranked.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
+                    <option value="">{i.sure ? t('whichFolder') : tx('Unsorted: pick a folder', 'வகைப்படுத்தப்படாதது: கோப்புறையைத் தேர்ந்தெடுங்கள்')}</option>
+                    {folders.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
                       </option>
                     ))}
                   </select>
