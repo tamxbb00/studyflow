@@ -5,6 +5,7 @@ import { useLang } from '../i18n/langContext'
 import { useProfile } from '../lib/useProfile'
 import { GROUPS, SUBJECTS_10, TEXTBOOKS_URL, type Subject } from '../data/tn'
 import type { Key } from '../i18n/translations'
+import { useNoteCounts } from '../lib/useNoteCounts'
 
 const TITLES: Record<string, Key> = { '10': 'card10', '11': 'card11', '12': 'card12' }
 
@@ -19,6 +20,7 @@ export default function ClassPage({ classId }: { classId: string }) {
   const isHigher = classId !== '10'
   const subjects: Subject[] = isHigher ? (GROUPS.find((g) => g.id === groupId)?.subjects ?? []) : SUBJECTS_10
   const other = lang === 'en' ? 'ta' : 'en'
+  const counts = useNoteCounts(classId)
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
@@ -51,6 +53,11 @@ export default function ClassPage({ classId }: { classId: string }) {
             <Link to={`/subject/${classId}/${s.id}`} className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
               <p className="text-lg font-bold">{s[lang]}</p>
               <p className="text-sm text-mute">{s[other]}</p>
+              {counts && (
+                <p className="mt-2 text-xs font-semibold text-mute">
+                  📁 {(counts.get(s.id) ?? 0) === 0 ? (lang === 'ta' ? 'காலி' : 'Empty') : lang === 'ta' ? `${counts.get(s.id)} கோப்பு` : `${counts.get(s.id)} file(s)`}
+                </p>
+              )}
             </Link>
           </Reveal>
         ))}

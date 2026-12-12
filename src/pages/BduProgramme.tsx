@@ -1,14 +1,22 @@
+import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
 import { useLang } from '../i18n/langContext'
 import { bduKey, useBdu } from '../lib/useBdu'
+import FolderCard from '../components/FolderCard'
+import { isMinorBdu } from '../lib/major'
+import { useNoteCounts } from '../lib/useNoteCounts'
+import SmartUpload from '../components/SmartUpload'
+import { semesterTargets } from '../lib/semesterTargets'
 
 /* One Bharathidasan programme: choose a semester and see its courses. */
 export default function BduProgramme() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { prog = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const data = useBdu()
+  const [reload, setReload] = useState(0)
+  const counts = useNoteCounts('bdu', reload)
 
   if (!data) return <p className="pt-6 text-center text-mute">{t('loading')}</p>
   const p = [...data.programmes, ...data.common].find((x) => x.id === prog)
@@ -48,19 +56,50 @@ export default function BduProgramme() {
       )}
 
       {current && (
+        <SmartUpload
+          key={`${p.id}-${current.sem}`}
+          section="bdu"
+          folders={semesterTargets(
+            current.courses.flatMap((c, i) => (isMinorBdu(c) ? [] : [{ id: `${p.id}~${bduKey(current.sem, i)}`, title: c.t }])),
+            [
+              { id: `${p.id}~qp-${current.sem}`, name: t('qpTitle'), section: 'bdu' },
+              { id: `${p.id}~lab-${current.sem}`, name: t('labTitle'), section: 'bdu' },
+            ],
+          )}
+          onSaved={() => setReload((n) => n + 1)}
+          title={`${t('smartUploadTitle')} · ${t('semesterLabel')} ${current.sem}`}
+          hint={lang === 'ta' ? 'கோப்புகளைத் தேர்ந்தெடுங்கள். பெயரையும் உள்ளே உள்ள உரையையும் படித்து, இந்தப் பருவத்தின் சரியான பாடக் கோப்புறையை StudyFlow பரிந்துரைக்கும். முடிவு உங்களுடையது.' : 'Choose files. StudyFlow reads the name and the text inside and suggests the right subject folder of this semester. You decide.'}
+        />
+      )}
+
+      {current && (
         <div className="space-y-2">
-          {current.courses.map((c, i) => (
-            <Link
-              key={bduKey(current.sem, i)}
-              to={`/bdu/${p.id}/${bduKey(current.sem, i)}`}
-              className="btn block rounded-xl border border-line bg-glass px-4 py-3 text-ink backdrop-blur-md"
-            >
-              <p className="font-semibold">{c.t}</p>
-              <p className="text-xs text-mute">
-                {[c.g ?? c.c, c.cr !== undefined && `${c.cr} ${t('creditsLabel')}`, c.m !== undefined && `${c.m} ${t('marksLabel')}`].filter(Boolean).join(' · ')}
-              </p>
-            </Link>
-          ))}
+          {(() => {
+            const all = current.courses.map((c, i) => ({ c, i }))
+            const card = ({ c, i }: { c: (typeof current.courses)[number]; i: number }) => (
+              <FolderCard
+                key={bduKey(current.sem, i)}
+                to={`/bdu/${p.id}/${bduKey(current.sem, i)}`}
+                title={c.t}
+                detail={[c.g ?? c.c, c.cr !== undefined && `${c.cr} ${t('creditsLabel')}`].filter(Boolean).join(' · ')}
+                count={counts ? (counts.get(`${p.id}~${bduKey(current.sem, i)}`) ?? 0) : null}
+              />
+            )
+            const minor = all.filter((x) => isMinorBdu(x.c))
+            return (
+              <>
+                {all.filter((x) => !isMinorBdu(x.c)).map(card)}
+                {minor.length > 0 && (
+                  <details className="rounded-xl border border-line bg-glass p-3 backdrop-blur-md">
+                    <summary className="cursor-pointer text-sm font-semibold text-mute">
+                      {lang === 'ta' ? 'மற்ற பாடங்கள்' : 'Other courses'} ({minor.length})
+                    </summary>
+                    <div className="mt-2 space-y-2">{minor.map(card)}</div>
+                  </details>
+                )}
+              </>
+            )
+          })()}
           {current.cr !== null && (
             <p className="pt-1 text-sm text-mute">
               {t('totalCredits')}: {current.cr}

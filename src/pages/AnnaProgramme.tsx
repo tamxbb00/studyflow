@@ -1,14 +1,22 @@
+import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
 import { useLang } from '../i18n/langContext'
 import { courseKey, useAnna } from '../lib/useAnna'
+import FolderCard from '../components/FolderCard'
+import { isMinorAnna } from '../lib/major'
+import { useNoteCounts } from '../lib/useNoteCounts'
+import SmartUpload from '../components/SmartUpload'
+import { semesterTargets } from '../lib/semesterTargets'
 
 /* One programme: choose a semester and see its courses. */
 export default function AnnaProgramme() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { prog = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const data = useAnna()
+  const [reload, setReload] = useState(0)
+  const counts = useNoteCounts('anna-r2025', reload)
 
   if (!data) return <p className="pt-6 text-center text-mute">{t('loading')}</p>
   const p = data.find((x) => x.id === prog)
@@ -46,19 +54,51 @@ export default function AnnaProgramme() {
       )}
 
       {current && (
+        <SmartUpload
+          key={`${p.id}-${current.sem}`}
+          section="anna-r2025"
+          folders={semesterTargets(
+            current.courses.filter((c) => !isMinorAnna(c)).map((c) => ({ id: `${p.id}~${courseKey(current.sem, c)}`, title: c.title, code: c.code })),
+            [
+              { id: `${p.id}~qp-${current.sem}`, name: t('qpTitle'), section: 'anna' },
+              { id: `${p.id}~lab-${current.sem}`, name: t('labTitle'), section: 'anna' },
+            ],
+          )}
+          onSaved={() => setReload((n) => n + 1)}
+          title={`${t('smartUploadTitle')} · ${t('semesterLabel')} ${current.sem}`}
+          hint={lang === 'ta' ? 'கோப்புகளைத் தேர்ந்தெடுங்கள். பெயரையும் உள்ளே உள்ள உரையையும் படித்து, இந்தப் பருவத்தின் சரியான பாடக் கோப்புறையை StudyFlow பரிந்துரைக்கும். முடிவு உங்களுடையது.' : 'Choose files. StudyFlow reads the name and the text inside and suggests the right subject folder of this semester. You decide.'}
+        />
+      )}
+
+      {current && (
         <div className="space-y-2">
-          {current.courses.map((c) => (
-            <Link
+          {current.courses.filter((c) => !isMinorAnna(c)).map((c) => (
+            <FolderCard
               key={courseKey(current.sem, c)}
               to={`/anna/r2025/${p.id}/${courseKey(current.sem, c)}`}
-              className="btn block rounded-xl border border-line bg-glass px-4 py-3 text-ink backdrop-blur-md"
-            >
-              <p className="font-semibold">{c.title}</p>
-              <p className="text-xs text-mute">
-                {[c.code, c.category, c.ltp && `L-T-P ${c.ltp}`, c.credits !== null && `${c.credits} ${t('creditsLabel')}`].filter(Boolean).join(' · ')}
-              </p>
-            </Link>
+              title={c.title}
+              detail={[c.code, c.category, c.credits !== null && `${c.credits} ${t('creditsLabel')}`].filter(Boolean).join(' · ')}
+              count={counts ? (counts.get(`${p.id}~${courseKey(current.sem, c)}`) ?? 0) : null}
+            />
           ))}
+          {current.courses.some(isMinorAnna) && (
+            <details className="rounded-xl border border-line bg-glass p-3 backdrop-blur-md">
+              <summary className="cursor-pointer text-sm font-semibold text-mute">
+                {lang === 'ta' ? 'மற்ற பாடங்கள்' : 'Other courses'} ({current.courses.filter(isMinorAnna).length})
+              </summary>
+              <div className="mt-2 space-y-2">
+                {current.courses.filter(isMinorAnna).map((c) => (
+                  <FolderCard
+                    key={courseKey(current.sem, c)}
+                    to={`/anna/r2025/${p.id}/${courseKey(current.sem, c)}`}
+                    title={c.title}
+                    detail={[c.code, c.credits !== null && `${c.credits} ${t('creditsLabel')}`].filter(Boolean).join(' · ')}
+                    count={counts ? (counts.get(`${p.id}~${courseKey(current.sem, c)}`) ?? 0) : null}
+                  />
+                ))}
+              </div>
+            </details>
+          )}
           <p className="pt-1 text-sm text-mute">
             {t('totalCredits')}: {current.credits}
           </p>

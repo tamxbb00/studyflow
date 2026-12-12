@@ -5,7 +5,6 @@ import { addKeywords, isSure, learnWords, rankFolders } from '../lib/autosort'
 import { extractText } from '../lib/extractText'
 import { sortWithAi } from '../lib/sortAi'
 import { uploadNote } from '../lib/useNotes'
-import type { Folder } from '../lib/useFolders'
 
 type Item = {
   key: string
@@ -20,6 +19,10 @@ type Item = {
   message: string | null
 }
 
+/* Anything a file can be sorted into: one of the student's own folders, or a subject folder of a university semester.
+   `section` is set when the target stores its notes under a different section than the rest. */
+export type SortTarget = { id: string; name: string; keywords: string; section?: string }
+
 const smallButton = 'btn rounded-xl border border-line bg-glass2 px-3 py-1.5 text-sm font-semibold text-ink'
 
 /* Upload a file and AI suggests the folder (through the server function /api/sort).
@@ -28,9 +31,17 @@ const smallButton = 'btn rounded-xl border border-line bg-glass2 px-3 py-1.5 tex
 export default function SmartUpload({
   folders,
   onLearn,
+  section = 'mine',
+  onSaved,
+  hint,
+  title,
 }: {
-  folders: Folder[]
-  onLearn: (id: string, keywords: string) => Promise<string | null>
+  folders: SortTarget[]
+  onLearn?: (id: string, keywords: string) => Promise<string | null>
+  section?: string
+  onSaved?: () => void
+  hint?: string
+  title?: string
 }) {
   const { t, lang } = useLang()
   const { user } = useAuth()
@@ -76,15 +87,18 @@ export default function SmartUpload({
     const folder = folders.find((f) => f.id === item.choice)
     if (!folder || !user) return
     patch(item.key, { state: 'saving', message: null })
-    const problem = await uploadNote(user.id, 'mine', folder.id, item.file, item.text)
+    const problem = await uploadNote(user.id, folder.section ?? section, folder.id, item.file, item.text)
     if (problem) {
       const text = problem === 'type' ? t('fileType') : problem === 'size' ? t('fileTooBig') : problem === 'quota' ? t('quotaFull') : t('uploadFailed', { message: problem })
       patch(item.key, { state: 'ask', message: text })
       return
     }
-    const learned = learnWords({ name: item.file.name, text: item.text }, folder)
-    if (learned) await onLearn(folder.id, addKeywords(folder.keywords, learned))
+    if (onLearn) {
+      const learned = learnWords({ name: item.file.name, text: item.text }, folder)
+      if (learned) await onLearn(folder.id, addKeywords(folder.keywords, learned))
+    }
     patch(item.key, { state: 'done', message: t('savedTo', { name: folder.name }) })
+    onSaved?.()
   }
 
   const name = (id: string) => folders.find((f) => f.id === id)?.name ?? ''
@@ -102,7 +116,7 @@ export default function SmartUpload({
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">{t('smartUploadTitle')}</h2>
+        <h2 className="text-lg font-bold">{title ?? t('smartUploadTitle')}</h2>
         <button
           type="button"
           disabled={reading || folders.length === 0}
@@ -120,7 +134,7 @@ export default function SmartUpload({
           onChange={(e) => void pick(e.target.files)}
         />
       </div>
-      <p className="text-xs text-mute">{folders.length === 0 ? t('smartNeedFolder') : t('smartUploadHint')}</p>
+      <p className="text-xs text-mute">{folders.length === 0 ? t('smartNeedFolder') : (hint ?? t('smartUploadHint'))}</p>
 
       <ul className="space-y-2">
         {items.map((i) => (
