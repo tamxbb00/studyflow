@@ -1,0 +1,147 @@
+.sf-landing {
+  --sf-bg-1: #12062b;
+  --sf-bg-2: #2a0a52;
+  --sf-pink: #ff7ad9;
+  --sf-violet: #8b3dff;
+  --sf-text: #f6efff;
+  --sf-muted: #c9b8e8;
+
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 32px clamp(20px, 8vw, 120px);
+  overflow: hidden;
+  color: var(--sf-text);
+  background:
+    radial-gradient(1200px 700px at 85% 10%, #4b1597 0%, transparent 60%),
+    radial-gradient(900px 600px at 10% 100%, #3a0f7a 0%, transparent 55%),
+    linear-gradient(135deg, var(--sf-bg-1), var(--sf-bg-2));
+  box-sizing: border-box;
+}
+
+.sf-landing *,
+.sf-landing *::before,
+.sf-landing *::after {
+  box-sizing: border-box;
+}
+
+/* glossy orbs */
+.sf-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.55), transparent 28%),
+    radial-gradient(circle at 35% 30%, #f08bff 0%, #a335ee 45%, #4a12a0 100%);
+  box-shadow:
+    inset -18px -22px 50px rgba(30, 5, 80, 0.55),
+    0 0 90px rgba(190, 80, 255, 0.35);
+  animation: sf-float 14s ease-in-out infinite;
+}
+.sf-orb-1 { width: clamp(280px, 42vw, 560px); aspect-ratio: 1; right: -6%; top: 12%; }
+.sf-orb-2 { width: clamp(80px, 11vw, 150px); aspect-ratio: 1; right: 38%; top: 8%; animation-delay: -4s; animation-duration: 11s; }
+.sf-orb-3 { width: clamp(120px, 16vw, 220px); aspect-ratio: 1; right: 30%; bottom: -4%; animation-delay: -7s; }
+.sf-orb-4 { width: clamp(50px, 6vw, 90px); aspect-ratio: 1; right: 8%; bottom: 10%; animation-delay: -2s; animation-duration: 9s; }
+
+@keyframes sf-float {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(-26px) translateX(10px); }
+}
+
+/* glass card */
+.sf-glass {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 520px);
+  padding: clamp(28px, 4vw, 44px);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 24px 70px rgba(10, 0, 40, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+
+.sf-title {
+  margin: 0 0 12px;
+  font-size: clamp(2.6rem, 7vw, 4rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, #ffffff 20%, #ffc2f1 70%, #d9b3ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.sf-tagline { margin: 0 0 10px; font-size: 1.2rem; line-height: 1.4; color: var(--sf-text); }
+.sf-detail { margin: 0 0 22px; max-width: 46ch; font-size: 0.97rem; line-height: 1.55; color: var(--sf-muted); }
+
+.sf-features { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 30px; padding: 0; list-style: none; }
+.sf-features li {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  color: var(--sf-text);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* buttons */
+.sf-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.sf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 150px;
+  padding: 13px 26px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.sf-btn:hover { transform: translateY(-2px); }
+.sf-btn:focus-visible { outline: 3px solid #ffd6f6; outline-offset: 3px; }
+.sf-btn-solid {
+  background: linear-gradient(120deg, var(--sf-violet), var(--sf-pink));
+  box-shadow: 0 10px 30px rgba(170, 70, 255, 0.45);
+  border: 1px solid transparent;
+}
+.sf-btn-glass {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.sf-btn-glass:hover { background: rgba(255, 255, 255, 0.18); }
+
+/* footer */
+.sf-foot {
+  position: absolute;
+  z-index: 1;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--sf-muted);
+}
+
+/* phones */
+@media (max-width: 720px) {
+  .sf-landing { justify-content: center; padding: 24px 16px 56px; }
+  .sf-orb-1 { right: -30%; top: 4%; }
+  .sf-btn { flex: 1 1 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-orb { animation: none; }
+  .sf-btn { transition: none; }
+}
