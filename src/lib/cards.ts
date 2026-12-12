@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { report } from './toast'
 import { dayKey } from './focusLog'
 import type { CardText } from './study'
 
@@ -22,5 +23,5 @@ export async function addCards(cards: CardText[], source: string): Promise<strin
   const due = dayKey(plus(new Date(), INTERVALS[0]))
   const rows = cards.slice(0, 30).map((c) => ({ front: c.front.slice(0, 500), back: c.back.slice(0, 1000), source: source.slice(0, 120), stage: 0, due }))
   const { error } = await supabase.from('flashcards').insert(rows)
-  return error ? error.message : null
+  return report(error ? error.message : null, 'cardsSaved')
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { notify, track } from './toast'
 import { useAuth } from './authContext'
 import { dayKey } from './focusLog'
 
@@ -70,5 +71,19 @@ export function useTasks() {
     refresh()
   }
 
-  return { today: tasks?.filter((x) => x.day === today) ?? null, yesterday: tasks?.filter((x) => x.day === yesterday) ?? null, error, add, toggle, remove, moveTomorrow }
+  return { today: tasks?.filter((x) => x.day === today) ?? null, yesterday: tasks?.filter((x) => x.day === yesterday) ?? null, error,
+    add: (title: string, deadline?: string) => track(add(title, deadline), 'taskAdded'),
+    toggle: async (task: Task) => {
+      await toggle(task)
+      if (!task.done) notify('ok', 'taskDone')
+    },
+    remove: async (task: Task) => {
+      await remove(task)
+      notify('ok', 'taskDeleted')
+    },
+    moveTomorrow: async (task: Task) => {
+      await moveTomorrow(task)
+      notify('ok', 'taskMoved')
+    },
+  }
 }

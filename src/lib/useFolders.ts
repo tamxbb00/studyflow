@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { track } from './toast'
 import { useAuth } from './authContext'
 
 export type Folder = { id: string; name: string; keywords: string; created_at: string }
@@ -66,5 +67,11 @@ export function useFolders() {
     return null
   }
 
-  return { folders, error, create, setKeywords, remove }
+  return {
+    folders,
+    error,
+    create: (name: string, keywords: string) => track(create(name, keywords), 'folderCreated'),
+    setKeywords,
+    remove: (id: string) => track(remove(id), 'folderDeleted'),
+  }
 }

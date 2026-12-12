@@ -1,51 +1,63 @@
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
+import ScanCamera from '../components/ScanCamera'
+import ScanPages from '../components/ScanPages'
 import { useLang } from '../i18n/langContext'
 import { useAuth } from '../lib/authContext'
 import { addKeywords, isSure, learnWords, rankFolders, type Ranked } from '../lib/autosort'
-import { ocrPages } from '../lib/ocr'
+import { ocrBlobs } from '../lib/ocr'
 import { buildPdf, detectCorners, enhance, warp, type Mode, type Pt } from '../lib/scan'
+import { autoPage, breathe, canvasToPage, loadPhoto, MAX_PAGES, type Page } from '../lib/scanPages'
+import { useScanText } from '../lib/scanText'
+import { notify } from '../lib/toast'
 import { MAX_BYTES, uploadNote } from '../lib/useNotes'
 import { useFolders } from '../lib/useFolders'
 
-type Page = { id: number; canvas: HTMLCanvasElement; url: string }
+type Choice = 'few' | 'many'
 type Prepared = { file: File; text: string; ranked: Ranked[]; sure: boolean; choice: string }
 
 const button = 'btn rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50'
 const card = 'space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md'
 const MODES: Mode[] = ['bw', 'gray', 'color']
 
-/* Loads a photo, respecting its rotation, at most 1800 pixels on the long side. */
-async function loadPhoto(file: File): Promise<HTMLCanvasElement> {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(bmp.width * scale)
-  c.height = Math.round(bmp.height * scale)
-  c.getContext('2d')?.drawImage(bmp, 0, 0, c.width, c.height)
-  bmp.close()
-  return c
-}
-
-/* Page scanner: photo of a page on a table, edges found, straightened, cleaned, saved as one PDF in a folder. */
+/* Page scanner. First the student chooses "Few pages" or "Many pages".
+   Few pages: one photo at a time, with the corners adjustable, and an "Add page" button.
+   Many pages: choose many photos at once, or keep the camera open and scan page after page (each page is added by itself).
+   Pages can be deleted and reordered. "Save" joins them into one PDF and files it in a folder. */
 export default function Scan() {
   const { t } = useLang()
+  const s = useScanText()
   const { user } = useAuth()
   const { folders, setKeywords } = useFolders()
+  // Opened from a subject, semester or folder page: the scan is saved straight into that place.
+  const [params] = useSearchParams()
+  const tSection = params.get('section') ?? ''
+  const tSubject = params.get('subject') ?? ''
+  const tBack = params.get('back') ?? ''
+  const target = /^[\w.~-]{1,60}$/.test(tSection) && /^[\w.~-]{1,160}$/.test(tSubject) ? { section: tSection, subject: tSubject } : null
+  const back = tBack.startsWith('/') && !tBack.startsWith('//') && tBack.length < 300 ? tBack : '/subjects'
+  const [savedThere, setSavedThere] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const many = useRef<HTMLInputElement>(null)
+  const snap = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLDivElement>(null)
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const [choice, setChoice] = useState<Choice | null>(null)
   const [source, setSource] = useState<HTMLCanvasElement | null>(null)
   const [sourceUrl, setSourceUrl] = useState('')
   const [corners, setCorners] = useState<Pt[]>([])
   const [pages, setPages] = useState<Page[]>([])
-  const [mode, setMode] = useState<Mode>('bw')
+  const [look, setLook] = useState<Mode>('bw')
+  const [camera, setCamera] = useState(false)
+  const [pending, setPending] = useState(0)
   const [ocr, setOcr] = useState(true)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [prepared, setPrepared] = useState<Prepared | null>(null)
 
+  /* Few pages: one photo, then adjust its corners. */
   async function pick(files: FileList | null) {
     const file = files?.[0]
     if (!file) return
@@ -64,6 +76,7 @@ export default function Scan() {
       setSourceUrl(c.toDataURL('image/jpeg', 0.8))
     } catch {
       setMessage(t('scanPhotoFailed'))
+      notify('fail', 'photoFailed')
     }
     if (input.current) input.current.value = ''
   }
@@ -76,53 +89,133 @@ export default function Scan() {
     setCorners((old) => old.map((p, k) => (k === i ? { x, y } : p)))
   }
 
-  function usePage() {
+  async function addAdjustedPage() {
     if (!source) return
-    const out = enhance(warp(source, corners), mode)
-    setPages((old) => [...old, { id: Date.now(), canvas: out, url: out.toDataURL('image/jpeg', 0.5) }])
+    const page = await canvasToPage(enhance(warp(source, corners), look))
+    setPages((old) => (old.length < MAX_PAGES ? [...old, page] : old))
+    notify('ok', 'pagesAdded', { count: 1 })
     setSource(null)
     setSourceUrl('')
     setPrepared(null)
   }
 
+  /* Many pages, choice 1: many photos at once. Each page is straightened and cleaned automatically. */
+  async function addPhotos(files: FileList | null) {
+    const list = files ? Array.from(files) : []
+    if (many.current) many.current.value = ''
+    if (list.length === 0) return
+    setMessage(null)
+    setPrepared(null)
+    const room = Math.max(0, MAX_PAGES - pages.length)
+    const take = list.slice(0, room)
+    let failed = 0
+    let added = 0
+    for (let i = 0; i < take.length; i++) {
+      setBusy(s('working', { done: i + 1, total: take.length }))
+      await breathe()
+      try {
+        const page = await autoPage(await loadPhoto(take[i]), look)
+        setPages((old) => (old.length < MAX_PAGES ? [...old, page] : old))
+        added++
+      } catch {
+        failed++
+      }
+    }
+    setBusy(null)
+    if (added > 0) notify('ok', 'pagesAdded', { count: added })
+    if (failed > 0) notify('fail', 'photoFailed')
+    const notes: string[] = []
+    if (list.length > room) notes.push(s('tooMany', { max: MAX_PAGES }))
+    if (failed > 0) notes.push(s('failedSome', { count: failed }))
+    setMessage(notes.length ? notes.join(' ') : null)
+  }
+
+  /* Many pages, choice 2: the camera stays open. Frames are processed one after another in the background. */
+  function captured(frame: HTMLCanvasElement) {
+    setPrepared(null)
+    setPending((n) => n + 1)
+    queue.current = queue.current.then(async () => {
+      try {
+        const page = await autoPage(frame, look)
+        setPages((old) => (old.length < MAX_PAGES ? [...old, page] : old))
+        notify('ok', 'pagesAdded', { count: 1 })
+      } catch {
+        setMessage(s('failedSome', { count: 1 }))
+        notify('fail', 'photoFailed')
+      }
+      setPending((n) => n - 1)
+    })
+  }
+
+  function move(i: number, by: -1 | 1) {
+    setPages((old) => {
+      const j = i + by
+      if (j < 0 || j >= old.length) return old
+      const copy = [...old]
+      ;[copy[i], copy[j]] = [copy[j], copy[i]]
+      return copy
+    })
+    setPrepared(null)
+  }
+
+  function remove(id: number) {
+    setPages((old) => old.filter((x) => x.id !== id))
+    setPrepared(null)
+  }
+
+  /* Save, step 1: read the text (optional), join all pages into one PDF, and suggest a folder. */
   async function prepare() {
-    if (pages.length === 0 || !folders) return
+    if (pages.length === 0 || (!folders && !target)) return
     setBusy(t('scanBuilding'))
     setMessage(null)
     let text = ''
     if (ocr) {
       try {
-        text = await ocrPages(pages.map((p) => p.canvas), (d, n) => setBusy(t('scanReading', { done: String(d), total: String(n) })))
+        text = await ocrBlobs(pages.map((p) => p.blob), (d, n) => setBusy(t('scanReading', { done: String(d), total: String(n) })))
       } catch {
         setMessage(t('scanOcrFailed'))
+        notify('fail', 'ocrFailed')
       }
     }
-    const jpegs = await Promise.all(
-      pages.map(
-        (p) =>
-          new Promise<{ jpeg: Uint8Array; width: number; height: number }>((resolve) => {
-            p.canvas.toBlob(
-              async (b) => resolve({ jpeg: new Uint8Array(await (b as Blob).arrayBuffer()), width: p.canvas.width, height: p.canvas.height }),
-              'image/jpeg',
-              0.72,
-            )
-          }),
-      ),
-    )
+    setBusy(t('scanBuilding'))
+    const jpegs = await Promise.all(pages.map(async (p) => ({ jpeg: new Uint8Array(await p.blob.arrayBuffer()), width: p.width, height: p.height })))
     const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.')
     const base = (name.trim() || `Scan ${stamp}`).replace(/\.pdf$/i, '')
     const file = new File([buildPdf(jpegs) as BlobPart], `${base}.pdf`, { type: 'application/pdf' })
-    const ranked = rankFolders({ name: base, text }, folders)
+    if (target) {
+      // Came from a subject page: no folder to choose, the scan goes straight into that subject's notes.
+      if (!user) { setBusy(null); return }
+      if (file.size > MAX_BYTES) {
+        setBusy(null)
+        setMessage(t('fileTooBig'))
+        notify('fail', 'tooBig')
+        return
+      }
+      setBusy(t('uploading'))
+      const problem = await uploadNote(user.id, target.section, target.subject, file, text)
+      setBusy(null)
+      if (problem) {
+        setMessage(problem === 'quota' ? t('quotaFull') : problem === 'size' ? t('fileTooBig') : t('uploadFailed', { message: problem }))
+        return
+      }
+      setPages([])
+      setName('')
+      setSavedThere(true)
+      return
+    }
+    const ranked = rankFolders({ name: base, text }, folders ?? [])
     setPrepared({ file, text, ranked, sure: isSure(ranked), choice: ranked[0] && ranked[0].score > 0 ? ranked[0].id : '' })
     setBusy(null)
   }
 
+  /* Save, step 2: put the PDF in the chosen folder. */
   async function save() {
     if (!prepared || !user) return
     const folder = folders?.find((f) => f.id === prepared.choice)
     if (!folder) return
     if (prepared.file.size > MAX_BYTES) {
       setMessage(t('fileTooBig'))
+      notify('fail', 'tooBig')
       return
     }
     setBusy(t('uploading'))
@@ -141,27 +234,103 @@ export default function Scan() {
   }
 
   const folderName = (id: string) => folders?.find((f) => f.id === id)?.name ?? ''
+  const looks = (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t('scanLook')}>
+      {MODES.map((m) => (
+        <button key={m} type="button" aria-pressed={look === m} onClick={() => setLook(m)} className={`${button} flex items-center gap-1.5 ${look === m ? 'border-ink bg-glass ring-2 ring-green-500' : ''}`}>
+          {look === m && <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-green-500 text-xs text-white">✓</span>}
+          {t(m === 'bw' ? 'scanBw' : m === 'gray' ? 'scanGray' : 'scanColor')}
+        </button>
+      ))}
+    </div>
+  )
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/subjects" className="text-sm text-mute hover:text-ink">← {t('backToSubjects')}</Link>
+      <Link to={target ? back : '/subjects'} className="text-sm text-mute hover:text-ink">← {target ? s('backToNotes') : t('backToSubjects')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-3xl font-bold">{t('scanTitle')}</h1>
         <p className="mt-1 text-mute">{t('scanHint')}</p>
       </Reveal>
 
-      {folders && folders.length === 0 && <p className="text-sm text-mute">{t('smartNeedFolder')}</p>}
-      {message && <p className="text-sm text-mute">{message}</p>}
-      {busy && <p className="text-sm text-mute">{busy}</p>}
-
-      {!source && (
+      {!target && folders && folders.length === 0 && <p className="text-sm text-mute">{t('smartNeedFolder')}</p>}
+      {target && !savedThere && <p className="text-sm text-mute">{s('targetHint')}</p>}
+      {savedThere && (
         <section className={card}>
-          <button type="button" onClick={() => input.current?.click()} className={button}>
-            {pages.length === 0 ? t('scanTake') : t('scanAnother')}
-          </button>
+          <p className="font-semibold">{s('savedThere')}</p>
+          <Link to={back} className={`${button} inline-block`}>← {s('backToNotes')}</Link>
+        </section>
+      )}
+      {message && <p className="text-sm text-mute">{message}</p>}
+      {busy && <p className="text-sm text-mute" role="status">{busy}</p>}
+
+      {/* First question: few pages or many pages. */}
+      {!choice && pages.length === 0 && !source && (
+        <section className={card}>
+          <h2 className="text-lg font-bold">{s('howMany')}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button type="button" onClick={() => setChoice('few')} className="btn rounded-2xl border border-line bg-glass2 p-4 text-left text-ink">
+              <span className="block text-lg font-bold">{s('few')}</span>
+              <span className="mt-1 block text-sm text-mute">{s('fewHint')}</span>
+            </button>
+            <button type="button" onClick={() => setChoice('many')} className="btn rounded-2xl border border-line bg-glass2 p-4 text-left text-ink">
+              <span className="block text-lg font-bold">{s('many')}</span>
+              <span className="mt-1 block text-sm text-mute">{s('manyHint')}</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Few pages: take or choose one photo, adjust, use. */}
+      {choice === 'few' && !source && (
+        <section className={card}>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={pages.length >= MAX_PAGES || busy !== null} onClick={() => input.current?.click()} className={button}>
+              {pages.length === 0 ? t('scanTake') : s('addPage')}
+            </button>
+            {pages.length === 0 && (
+              <button type="button" onClick={() => setChoice(null)} className="text-sm text-mute underline hover:text-ink">{s('change')}</button>
+            )}
+          </div>
           <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void pick(e.target.files)} />
           <p className="text-xs text-mute">{t('scanTips')}</p>
         </section>
+      )}
+
+      {/* Many pages: many photos at once, or the camera kept open. */}
+      {choice === 'many' && (
+        <section className={card}>
+          <p className="text-sm text-mute">{s('manyHint')}</p>
+          {looks}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={pages.length >= MAX_PAGES || busy !== null} onClick={() => many.current?.click()} className={button}>
+              {s('choosePhotos')}
+            </button>
+            <button type="button" disabled={pages.length >= MAX_PAGES || busy !== null} onClick={() => setCamera(true)} className={button}>
+              {s('camera')}
+            </button>
+            <button type="button" disabled={pages.length >= MAX_PAGES || busy !== null} onClick={() => snap.current?.click()} className={button}>
+              {s('phoneCamera')}
+            </button>
+            {pages.length === 0 && (
+              <button type="button" onClick={() => setChoice(null)} className="text-sm text-mute underline hover:text-ink">{s('change')}</button>
+            )}
+          </div>
+          <input ref={many} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void addPhotos(e.target.files)} />
+          <input ref={snap} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void addPhotos(e.target.files); e.target.value = '' }} />
+          <p className="text-xs text-mute">{t('scanTips')}</p>
+        </section>
+      )}
+
+      {camera && (
+        <ScanCamera
+          pages={pages}
+          pending={pending}
+          onCapture={captured}
+          onClose={() => {
+            setCamera(false)
+          }}
+        />
       )}
 
       {source && (
@@ -183,20 +352,14 @@ export default function Scan() {
                 onPointerMove={(e) => {
                   if (e.currentTarget.hasPointerCapture(e.pointerId)) drag(i, e)
                 }}
-                className="absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-white bg-blue-500/80"
+                className="absolute h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-white bg-blue-500/80"
                 style={{ left: `${(p.x / source.width) * 100}%`, top: `${(p.y / source.height) * 100}%` }}
               />
             ))}
           </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('scanLook')}>
-            {MODES.map((m) => (
-              <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`${button} ${mode === m ? 'border-ink' : ''}`}>
-                {t(m === 'bw' ? 'scanBw' : m === 'gray' ? 'scanGray' : 'scanColor')}
-              </button>
-            ))}
-          </div>
+          {looks}
           <div className="flex gap-2">
-            <button type="button" onClick={usePage} className={button}>{t('scanUsePage')}</button>
+            <button type="button" onClick={() => void addAdjustedPage()} className={button}>{t('scanUsePage')}</button>
             <button type="button" onClick={() => setSource(null)} className={button}>{t('scanCancel')}</button>
           </div>
         </section>
@@ -205,34 +368,22 @@ export default function Scan() {
       {pages.length > 0 && !source && (
         <section className={card}>
           <h2 className="text-lg font-bold">{t('scanPages', { count: String(pages.length) })}</h2>
-          <div className="flex flex-wrap gap-2">
-            {pages.map((p, i) => (
-              <div key={p.id} className="relative w-24">
-                <img src={p.url} alt={`${t('scanPage')} ${i + 1}`} className="w-24 rounded-lg border border-line" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPages((old) => old.filter((x) => x.id !== p.id))
-                    setPrepared(null)
-                  }}
-                  aria-label={t('deleteFile')}
-                  className="absolute right-1 top-1 rounded-full bg-black/70 px-2 text-xs text-white"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
+          <p className="text-xs text-mute">{s('reorderHint')}</p>
+          <ScanPages pages={pages} onMove={move} onDelete={remove} />
 
           {!prepared ? (
             <>
               <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={t('scanNamePlaceholder')} aria-label={t('scanNamePlaceholder')} className="w-full rounded-xl border border-line bg-glass2 px-3 py-2 text-sm text-ink outline-none focus:border-ink" />
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" checked={ocr} onChange={(e) => setOcr(e.target.checked)} className="mt-1 h-4 w-4" />
-                <span>{t('scanOcr')}<span className="block text-xs text-mute">{t('scanOcrNote')}</span></span>
+                <span>
+                  {t('scanOcr')}
+                  <span className="block text-xs text-mute">{t('scanOcrNote')}</span>
+                  {pages.length > 15 && <span className="block text-xs text-mute">{s('slowOcr')}</span>}
+                </span>
               </label>
-              <button type="button" disabled={busy !== null || !folders || folders.length === 0} onClick={() => void prepare()} className={button}>
-                {t('scanMakePdf')}
+              <button type="button" disabled={busy !== null || pending > 0 || (!target && (!folders || folders.length === 0))} onClick={() => void prepare()} className={button}>
+                {s('save')}
               </button>
             </>
           ) : (

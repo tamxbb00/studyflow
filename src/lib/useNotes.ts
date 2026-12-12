@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './authContext'
 import { extractText } from './extractText'
+import { report, track } from './toast'
 
 export type Note = {
   id: string
@@ -30,6 +31,10 @@ export async function usedBytes(): Promise<number> {
    `content` is the readable text of the file, saved so search can find it.
    Returns null when it worked, or 'type' / 'size' / 'quota' / an error message. */
 export async function uploadNote(userId: string, section: string, subject: string, file: File, content?: string): Promise<UploadProblem | null> {
+  return report(await uploadNoteCore(userId, section, subject, file, content), 'uploaded')
+}
+
+async function uploadNoteCore(userId: string, section: string, subject: string, file: File, content?: string): Promise<UploadProblem | null> {
   if (!supabase) return 'Not signed in'
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
   if (!ALLOWED.includes(ext)) return 'type'
@@ -152,5 +157,15 @@ export function useNotes(section: string, subject: string) {
     return null
   }
 
-  return { notes, used, loading, error, upload, rename, move, remove, open }
+  return {
+    notes,
+    used,
+    loading,
+    error,
+    upload,
+    rename: (note: Note, name: string) => track(rename(note, name), 'renamed'),
+    move: (note: Note, toSubject: string) => track(move(note, toSubject), 'moved'),
+    remove: (note: Note) => track(remove(note), 'deleted'),
+    open: (note: Note) => track(open(note), null),
+  }
 }

@@ -86,3 +86,12 @@ html[lang='ta'] h2,
 html[lang='ta'] h3 {
   line-height: 1.5;
 }
+
+/* Tick pop-ups */
+@keyframes toast-pop { from { opacity: 0; transform: translateY(-14px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes tick-draw { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+.toast-pop { animation: toast-pop 0.22s ease-out; }
+.toast-tick path { stroke-dasharray: 26; animation: tick-draw 0.35s 0.1s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .toast-pop, .toast-tick path { animation: none; }
+}

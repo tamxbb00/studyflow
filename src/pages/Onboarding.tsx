@@ -1,3 +1,4 @@
+import { notify } from '../lib/toast'
 import { useState, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -193,8 +194,10 @@ export default function Onboarding() {
     setSaving(false)
     if (saveError) {
       setError(saveError.message)
+      notify('fail', 'failed', { message: saveError.message })
       return
     }
+    notify('ok', 'saved')
     navigate('/subjects', { replace: true })
   }
 

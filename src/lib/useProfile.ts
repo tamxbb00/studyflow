@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { track } from './toast'
 import { useAuth } from './authContext'
 
 export type Profile = {
@@ -77,5 +78,5 @@ export function useProfile() {
     return null
   }
 
-  return { profile, loading, error, saveAnswers }
+  return { profile, loading, error, saveAnswers: (patch: Record<string, unknown>) => track(saveAnswers(patch), 'saved') }
 }

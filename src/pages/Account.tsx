@@ -1,3 +1,4 @@
+import { notify } from '../lib/toast'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import InstallButton from '../components/InstallButton'
@@ -55,7 +56,7 @@ export default function Account() {
     setBusy(true)
     const { error } = await supabase.from('profiles').update({ onboarding_done: false }).eq('id', user.id)
     setBusy(false)
-    if (error) setMessage(t('uploadFailed', { message: error.message }))
+    if (error) { setMessage(t('uploadFailed', { message: error.message })); notify('fail', 'failed', { message: error.message }) }
     else navigate('/welcome', { replace: true })
   }
 
@@ -67,7 +68,7 @@ export default function Account() {
     const { data, error } = await supabase.from('notes').select('file_path')
     if (error) {
       setBusy(false)
-      setMessage(t('uploadFailed', { message: error.message }))
+      { setMessage(t('uploadFailed', { message: error.message })); notify('fail', 'failed', { message: error.message }) }
       return
     }
     const paths = (data ?? []).map((r: { file_path: string }) => r.file_path)
@@ -76,7 +77,7 @@ export default function Account() {
     const { error: delError } = await supabase.rpc('delete_my_account')
     if (delError) {
       setBusy(false)
-      setMessage(t('uploadFailed', { message: delError.message }))
+      { setMessage(t('uploadFailed', { message: delError.message })); notify('fail', 'failed', { message: delError.message }) }
       return
     }
     try {

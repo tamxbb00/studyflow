@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
 import { STUDENT_QUOTA, useNotes, type Note } from '../lib/useNotes'
+import { useScanText } from '../lib/scanText'
 import AiHelper from './AiHelper'
 import NoteReader from './NoteReader'
 
@@ -22,6 +24,8 @@ export default function NotesFolder({
   moveTargets?: { id: string; name: string }[]
 }) {
   const { t } = useLang()
+  const s = useScanText()
+  const here = useLocation().pathname
   const { notes, used, loading, error, upload, rename, move, remove, open } = useNotes(section, subject)
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -79,9 +83,14 @@ export default function NotesFolder({
     <section className="space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">{t('myNotes')}</h2>
-        <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`${smallButton} disabled:opacity-50`}>
-          {busy ? t('uploading') : t('uploadNotes')}
-        </button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Link to={`/scan?section=${encodeURIComponent(section)}&subject=${encodeURIComponent(subject)}&back=${encodeURIComponent(here)}`} className={smallButton}>
+            {s('scanPagesBtn')}
+          </Link>
+          <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`${smallButton} disabled:opacity-50`}>
+            {busy ? t('uploading') : t('uploadNotes')}
+          </button>
+        </div>
         <input
           ref={input}
           type="file"

@@ -1,3 +1,4 @@
+import { notify } from '../lib/toast'
 import { useState } from 'react'
 import Reveal from '../components/Reveal'
 import { useLang } from '../i18n/langContext'
@@ -40,7 +41,10 @@ export default function Search() {
       .or(`file_name.ilike."%${term}%",content.ilike."%${term}%"`)
       .limit(40)
     setBusy(false)
-    if (error) setMessage(t('uploadFailed', { message: error.message }))
+    if (error) {
+      setMessage(t('uploadFailed', { message: error.message }))
+      notify('fail', 'failed', { message: error.message })
+    }
     else {
       setRows(data as Row[])
       setAsked(term)
@@ -62,6 +66,7 @@ export default function Search() {
     }
     setBusy(false)
     setMessage(done === 0 ? t('indexNothing') : t('indexDone', { count: String(done) }))
+    if (done > 0) notify('ok', 'indexed', { count: done })
   }
 
   async function open(r: Row) {

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { notify } from './toast'
 
 export type AiTask = 'summary' | 'keypoints' | 'explain' | 'quiz' | 'flashcards' | 'translate' | 'ask'
 export type AiResult =
@@ -7,6 +8,13 @@ export type AiResult =
 
 /* Sends the text to the StudyFlow server function (/api/ai), which holds the AI keys and picks a model. */
 export async function askAi(input: { task: AiTask; text: string; question?: string; lang: 'en' | 'ta' }): Promise<AiResult> {
+  const result = await askAiCore(input)
+  if (result.ok) notify('ok', 'answerReady')
+  else notify('fail', result.reason === 'limit' ? 'aiLimit' : result.reason === 'signin' ? 'aiSignin' : result.reason === 'network' ? 'aiNetwork' : result.reason === 'bad' ? 'aiBad' : 'aiUnavailable')
+  return result
+}
+
+async function askAiCore(input: { task: AiTask; text: string; question?: string; lang: 'en' | 'ta' }): Promise<AiResult> {
   if (!supabase) return { ok: false, reason: 'signin' }
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token

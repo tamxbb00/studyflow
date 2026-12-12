@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { report } from './toast'
 import { supabase } from './supabase'
 import { useAuth } from './authContext'
 import { useProfile } from './useProfile'
@@ -20,9 +21,9 @@ export function useMine() {
       if (!supabase || !user || !profile) return 'Not signed in'
       const next = { ...profile.answers, ...over, [key]: value }
       const { error: saveError } = await supabase.from('profiles').update({ answers: next }).eq('id', user.id)
-      if (saveError) return saveError.message
+      if (saveError) return report(saveError.message, null)
       setOver((o) => ({ ...o, [key]: value }))
-      return null
+      return report(null, 'saved')
     },
     [user, profile, over],
   )

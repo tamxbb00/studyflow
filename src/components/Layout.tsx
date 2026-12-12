@@ -8,14 +8,16 @@ import SelectionAsk from './SelectionAsk'
 import AskAiButton from './AskAiButton'
 import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
+import { useScanText } from '../lib/scanText'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex-1 py-3 text-center text-sm transition-colors ${
+  `flex-1 px-1 py-3 text-center text-xs transition-colors sm:text-sm ${
     isActive ? 'font-semibold text-ink' : 'text-mute hover:text-ink'
   }`
 
 export default function Layout() {
   const { t } = useLang()
+  const s = useScanText()
 
   return (
     <div className="relative flex min-h-screen flex-col text-ink">
@@ -43,6 +45,7 @@ export default function Layout() {
         <NavLink to="/" end className={linkClass}>{t('navHome')}</NavLink>
         <NavLink to="/dashboard" className={linkClass}>{t('navDashboard')}</NavLink>
         <NavLink to="/subjects" className={linkClass}>{t('navSubjects')}</NavLink>
+        <NavLink to="/scan" className={linkClass}>{s('navScan')}</NavLink>
         <NavLink to="/search" className={linkClass}>{t('navSearch')}</NavLink>
       </nav>
     </div>
