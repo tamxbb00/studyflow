@@ -13,13 +13,9 @@ export async function sortWithAi(file: { name: string; text: string }, folderNam
   const token = data.session?.access_token
   if (!token) return { ok: false, reason: 'signin' }
   try {
-   const r = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/sort`, {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-    apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-  },
+   const r = await fetch('/api/sort', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ fileName: file.name, text: file.text.slice(0, 2000), folders: folderNames }),
     })
     const body = (await r.json().catch(() => null)) as { sorted?: boolean; folder?: string; confidence?: number } | null
