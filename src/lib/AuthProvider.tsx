@@ -54,6 +54,47 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         })
         return signInError ? signInError.message : null
       },
+      signInWithEmail: async (email, password) => {
+        if (!supabase) return configProblem
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+        return signInError ? signInError.message : null
+      },
+      signUpWithEmail: async (name, email, password) => {
+        if (!supabase) return { status: 'error', message: configProblem ?? 'Sign-up is not set up.' }
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: name }, emailRedirectTo: window.location.origin },
+        })
+        if (signUpError) return { status: 'error', message: signUpError.message }
+        /* Supabase hides "this email already exists" by returning a user with no identities */
+        if (data.user && data.user.identities?.length === 0) {
+          return { status: 'error', message: 'An account with this email already exists. Sign in instead.' }
+        }
+        return { status: data.session ? 'signed-in' : 'check-email' }
+      },
+      verifySignupCode: async (email, code) => {
+        if (!supabase) return configProblem
+        const { error: verifyError } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
+        return verifyError ? verifyError.message : null
+      },
+      resendSignupCode: async (email) => {
+        if (!supabase) return configProblem
+        const { error: resendError } = await supabase.auth.resend({ type: 'signup', email })
+        return resendError ? resendError.message : null
+      },
+      sendResetCode: async (email) => {
+        if (!supabase) return configProblem
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email)
+        return resetError ? resetError.message : null
+      },
+      resetPasswordWithCode: async (email, code, newPassword) => {
+        if (!supabase) return configProblem
+        const { error: verifyError } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' })
+        if (verifyError) return verifyError.message
+        const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
+        return updateError ? updateError.message : null
+      },
       signOut: async () => {
         if (supabase) await supabase.auth.signOut()
       },

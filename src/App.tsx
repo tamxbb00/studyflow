@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
@@ -31,11 +31,40 @@ import SemesterFolder from './pages/SemesterFolder'
 import { enableRipple } from './lib/ripple'
 import PlanSettings from './pages/PlanSettings'
 
+/* loaded only when a student opens the login pages, so the 3D background stays out of the main bundle */
+const Login = lazy(() => import('./pages/Login'))
+const Signup = lazy(() => import('./pages/Signup'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+
 export default function App() {
   useEffect(() => enableRipple(), [])
 
   return (
     <Routes>
+      <Route
+        path="/login"
+        element={
+          <Suspense fallback={<div className="min-h-screen" style={{ background: '#160F17' }} />}>
+            <Login />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <Suspense fallback={<div className="min-h-screen" style={{ background: '#160F17' }} />}>
+            <Signup />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          <Suspense fallback={<div className="min-h-screen" style={{ background: '#160F17' }} />}>
+            <ForgotPassword />
+          </Suspense>
+        }
+      />
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route

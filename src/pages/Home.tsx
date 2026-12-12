@@ -15,17 +15,13 @@ function readAuthError(): string | null {
 }
 
 export default function Home() {
-  const { user, loading, configured, configProblem, error: authError, signInWithGoogle } = useAuth()
+  const { user, loading, configProblem, error: authError } = useAuth()
   const { t } = useLang()
-  const [error, setError] = useState<string | null>(readAuthError)
+  const [error] = useState<string | null>(readAuthError)
 
   const meta = user?.user_metadata as Record<string, string | undefined> | undefined
   const fullName = meta?.full_name ?? meta?.name ?? user?.email ?? ''
   const firstName = fullName.split(' ')[0]
-
-  async function handleSignIn() {
-    setError(await signInWithGoogle())
-  }
 
   return (
     <div className="mx-auto max-w-xl space-y-4 pt-6">
@@ -45,14 +41,14 @@ export default function Home() {
             {t('openDashboard')}
           </Link>
         ) : (
-          <button
-            type="button"
-            onClick={handleSignIn}
-            disabled={!configured}
-            className={`${buttonClass} disabled:opacity-50`}
-          >
-            {t('signIn')}
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/login" className={buttonClass}>
+              Sign in
+            </Link>
+            <Link to="/signup" className={buttonClass}>
+              Create account
+            </Link>
+          </div>
         )}
       </Reveal>
       {configProblem && <p className="text-sm text-red-400">{configProblem}</p>}

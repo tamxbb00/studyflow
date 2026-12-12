@@ -13,6 +13,23 @@ export type AuthValue = {
   error: string | null
   /* returns an error message, or null when the redirect to Google started */
   signInWithGoogle: () => Promise<string | null>
+  /* email + password sign-in. Returns an error message, or null when the student is signed in */
+  signInWithEmail: (email: string, password: string) => Promise<string | null>
+  /* creates an account. 'signed-in' = ready to go, 'check-email' = Supabase sent a confirmation
+     code first, otherwise an error message */
+  signUpWithEmail: (
+    name: string,
+    email: string,
+    password: string,
+  ) => Promise<{ status: 'signed-in' | 'check-email' } | { status: 'error'; message: string }>
+  /* checks the code from the sign-up email. Returns an error message, or null when the student is signed in */
+  verifySignupCode: (email: string, code: string) => Promise<string | null>
+  /* sends a fresh sign-up code. Returns an error message, or null */
+  resendSignupCode: (email: string) => Promise<string | null>
+  /* emails a password-reset code. Returns an error message, or null */
+  sendResetCode: (email: string) => Promise<string | null>
+  /* checks the reset code and saves the new password. Returns an error message, or null when done (and signed in) */
+  resetPasswordWithCode: (email: string, code: string, newPassword: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
 
