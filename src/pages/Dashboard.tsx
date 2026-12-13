@@ -6,10 +6,16 @@ import { SECTIONS } from '../data/sections'
 import TodayPanel from '../components/TodayPanel'
 import WeeklyCard from '../components/WeeklyCard'
 import { useX } from '../i18n/extra'
+import { useM } from '../i18n/more'
+import { useNewCounts } from '../lib/groups'
+import { useIsAdmin } from '../lib/admin'
 
 export default function Dashboard() {
   const { t } = useLang()
   const x = useX()
+  const m = useM()
+  const { total: newFiles } = useNewCounts()
+  const isAdmin = useIsAdmin()
   const { profile } = useProfile()
   const myLevel = profile?.answers?.level
 
@@ -76,10 +82,36 @@ export default function Dashboard() {
         </Reveal>
         <Reveal type="fade-up" delay={(SECTIONS.length + 6) * 80}>
           <Link to="/groups" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
-            <p className="text-lg font-bold">{x('dashGroupsTitle')}</p>
+            <p className="text-lg font-bold">{x('dashGroupsTitle')}{newFiles > 0 ? ` · ${m('mDashNew', { n: newFiles })}` : ''}</p>
             <p className="mt-1 text-sm text-mute">{x('dashGroupsSub')}</p>
           </Link>
         </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 8) * 80}>
+          <Link to="/vault" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{m('mDashVaultTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{m('mDashVaultSub')}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 9) * 80}>
+          <Link to="/typing" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{m('mDashTypeTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{m('mDashTypeSub')}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 10) * 80}>
+          <Link to="/coding" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{m('mDashCodeTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{m('mDashCodeSub')}</p>
+          </Link>
+        </Reveal>
+        {isAdmin && (
+          <Reveal type="fade-up" delay={(SECTIONS.length + 11) * 80}>
+            <Link to="/admin" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+              <p className="text-lg font-bold">{m('aTitle')}</p>
+              <p className="mt-1 text-sm text-mute">{m('aSub')}</p>
+            </Link>
+          </Reveal>
+        )}
         <Reveal type="fade-up" delay={(SECTIONS.length + 4) * 80}>
           <WeeklyCard />
         </Reveal>

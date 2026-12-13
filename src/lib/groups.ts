@@ -174,3 +174,39 @@ export async function deleteGroup(groupId: string): Promise<string | null> {
   const { error } = await supabase.from('groups').delete().eq('id', groupId)
   return error ? error.message : null
 }
+/* ---- Reports and "new in my groups" ---- */
+export type ReportReason = 'wrong' | 'copyright' | 'abuse' | 'other'
+
+/* Reports a file (fileId) or a whole group (fileId null) to the site owner. Returns null when it worked, or a problem. */
+export async function reportItem(groupId: string, fileId: string | null, reason: ReportReason, note: string): Promise<GroupProblem | null> {
+  if (!supabase) return 'not signed in'
+  const { error } = await supabase.rpc('report_item', { gid: groupId, fid: fileId, why: reason, details: note.trim().slice(0, 300) })
+  if (!error) return null
+  if (/too_many_reports/.test(error.message)) return 'too_many_reports'
+  return problemOf(error.message)
+}
+
+/* How many files others added to each of my groups since I last opened it. */
+export function useNewCounts(): { counts: Map<string, number>; total: number } {
+  const { user } = useAuth()
+  const [counts, setCounts] = useState<Map<string, number>>(new Map())
+  useEffect(() => {
+    if (!supabase || !user) return
+    let off = false
+    void supabase.rpc('group_new_counts').then(({ data, error }) => {
+      if (off || error) return
+      setCounts(new Map(((data ?? []) as { group_id: string; n: number }[]).map((r) => [r.group_id, r.n])))
+    })
+    return () => {
+      off = true
+    }
+  }, [user])
+  let total = 0
+  for (const n of counts.values()) total += n
+  return { counts, total }
+}
+
+export async function markGroupSeen(groupId: string): Promise<void> {
+  if (!supabase) return
+  await supabase.rpc('mark_group_seen', { gid: groupId })
+}

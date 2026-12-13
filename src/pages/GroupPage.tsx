@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
 import { useX } from '../i18n/extra'
+import { useM } from '../i18n/more'
+import ReportBox from '../components/ReportBox'
 import { useAuth } from '../lib/authContext'
-import { addGroupFile, deleteGroup, deleteGroupFile, openGroupFile, prettyCode, removeMember, shareFolder, useGroup, type GroupFile } from '../lib/groups'
+import { addGroupFile, deleteGroup, deleteGroupFile, markGroupSeen, openGroupFile, prettyCode, removeMember, shareFolder, useGroup, type GroupFile } from '../lib/groups'
 import { useFolders } from '../lib/useFolders'
 import { ALLOWED } from '../lib/useNotes'
 import { notify } from '../lib/toast'
@@ -18,6 +20,7 @@ const kb = (n: number): string => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} M
 export default function GroupPage() {
   const { id = '' } = useParams()
   const x = useX()
+  const m = useM()
   const nav = useNavigate()
   const { user } = useAuth()
   const { group, members, files, reload } = useGroup(id)
@@ -26,6 +29,12 @@ export default function GroupPage() {
   const [shareId, setShareId] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [reporting, setReporting] = useState<{ fileId: string | null; name: string } | null>(null)
+
+  /* Opening the group clears its "new" counter. */
+  useEffect(() => {
+    if (group) void markGroupSeen(group.id)
+  }, [group])
 
   const grouped = useMemo(() => {
     const m = new Map<string, GroupFile[]>()
@@ -119,6 +128,8 @@ export default function GroupPage() {
         <p className="text-xs text-mute">{x('gCodeNote')}</p>
       </section>
 
+      {reporting && <ReportBox groupId={id} fileId={reporting.fileId} name={reporting.name} onClose={() => setReporting(null)} />}
+
       <section className={box}>
         <h2 className="text-lg font-bold">{x('gFiles')}</h2>
         {files.length === 0 && <p className="text-sm text-mute">{x('gNoFiles')}</p>}
@@ -132,6 +143,9 @@ export default function GroupPage() {
                     <span className="block break-words font-semibold underline">{f.file_name}</span>
                     <span className="block text-xs text-mute">{kb(f.file_size)}{f.uploader_name ? ` · ${x('gBy', { name: f.uploader_name })}` : ''}</span>
                   </button>
+                  {f.uploaded_by !== user.id && (
+                    <button type="button" onClick={() => setReporting({ fileId: f.id, name: f.file_name })} aria-label={`${m('mReport')} ${f.file_name}`} className="shrink-0 text-xs text-mute underline">{m('mReport')}</button>
+                  )}
                   {(isOwner || f.uploaded_by === user.id) && (
                     <button type="button" onClick={() => void removeFile(f)} aria-label={`${x('gDelete')} ${f.file_name}`} className="shrink-0 text-mute hover:text-ink">✕</button>
                   )}
@@ -176,7 +190,10 @@ export default function GroupPage() {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => void leaveOrDelete()} className={`${button} text-red-400`}>{isOwner ? x('gDeleteGroup') : x('gLeave')}</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void leaveOrDelete()} className={`${button} text-red-400`}>{isOwner ? x('gDeleteGroup') : x('gLeave')}</button>
+          {!isOwner && <button type="button" onClick={() => setReporting({ fileId: null, name: group.name })} className={button}>{m('mReportGroup')}</button>}
+        </div>
       </section>
     </div>
   )

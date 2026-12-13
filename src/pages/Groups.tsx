@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Reveal from '../components/Reveal'
 import { useX } from '../i18n/extra'
+import { useM } from '../i18n/more'
 import { groupProblemText } from '../lib/groupText'
-import { createGroup, firstName, joinGroup, useGroups } from '../lib/groups'
+import { createGroup, firstName, joinGroup, useGroups, useNewCounts } from '../lib/groups'
 import { useProfile } from '../lib/useProfile'
 
 const box = 'space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md'
@@ -13,6 +14,8 @@ const button = 'btn rounded-xl border border-line bg-glass2 px-4 py-2 text-sm fo
 /* Class groups: the list, creating a group, and joining with an invite code. */
 export default function Groups() {
   const x = useX()
+  const m = useM()
+  const { counts, total } = useNewCounts()
   const nav = useNavigate()
   const { profile } = useProfile()
   const { groups, error, reload } = useGroups()
@@ -53,6 +56,7 @@ export default function Groups() {
         <p className="mt-1 text-mute">{x('gSub')}</p>
       </Reveal>
 
+      {total > 0 && <p role="status" className="rounded-xl border border-ink bg-glass p-3 text-sm font-semibold">{m('mNewInGroups', { n: total })}</p>}
       {error === 'setup' && <p role="alert" className="rounded-xl border border-line bg-glass p-3 text-sm text-red-400">{x('gNeedSetup')}</p>}
 
       <section className={box}>
@@ -81,7 +85,10 @@ export default function Groups() {
                   <span className="block break-words font-semibold">{g.name}</span>
                   <span className="block text-xs text-mute">{x('gMembers', { n: g.members })}</span>
                 </span>
-                <span className="shrink-0 text-sm">{x('gOpen')} →</span>
+                <span className="flex shrink-0 items-center gap-2 text-sm">
+                  {(counts.get(g.id) ?? 0) > 0 && <span className="rounded-full border border-ink bg-glass px-2 py-0.5 text-xs font-semibold">{m('mNewBadge', { n: counts.get(g.id) ?? 0 })}</span>}
+                  {x('gOpen')} →
+                </span>
               </Link>
             </li>
           ))}

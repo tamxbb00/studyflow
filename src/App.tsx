@@ -37,6 +37,10 @@ import Analyser from './pages/Analyser'
 import Groups from './pages/Groups'
 import GroupPage from './pages/GroupPage'
 import Weekly from './pages/Weekly'
+import Vault from './pages/Vault'
+import Typing from './pages/Typing'
+import Coding from './pages/Coding'
+import Admin from './pages/Admin'
 
 /* loaded only when a student opens the login pages, so the 3D background stays out of the main bundle */
 const Login = lazy(() => import('./pages/Login'))
@@ -360,6 +364,46 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <Chat />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/vault"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Vault />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/typing"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Typing />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/coding"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Coding />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Admin />
               </RequireOnboarded>
             </RequireAuth>
           }
