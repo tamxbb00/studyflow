@@ -1,4 +1,4 @@
- import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
 const VERTEX_SHADER = /* glsl */ `
@@ -90,6 +90,8 @@ const FRAGMENT_SHADER = /* glsl */ `
 const PALETTES = {
   red: { far: [0.75, 0.03, 0.08], near: [1.0, 0.32, 0.3], bg: '#050507', gain: 1 },
   rose: { far: [0.557, 0.29, 0.42], near: [0.898, 0.545, 0.69], bg: '#160F17', gain: 0.62 },
+  /* 'violet' is the purple welcome page: the page paints its own purple gradient behind the particles. */
+  violet: { far: [0.5, 0.2, 0.9], near: [0.92, 0.6, 1.0], bg: 'transparent', gain: 0.85 },
 } as const;
 
 export type ParticlePalette = keyof typeof PALETTES;
@@ -261,7 +263,7 @@ export const ParticleField: React.FC<{ palette?: ParticlePalette }> = ({ palette
     <div
       ref={containerRef}
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-0 ${palette === 'rose' ? 'pf-rose' : ''}`}
+      className={`pointer-events-none fixed inset-0 z-0 ${palette === 'rose' ? 'pf-rose' : palette === 'violet' ? 'pf-violet' : ''}`}
       style={{ backgroundColor: PALETTES[palette].bg }}
     />
   );

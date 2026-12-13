@@ -9,6 +9,7 @@ const TRAIL_MAX = 14;
 const PALETTES = {
   red: { white: '255,255,255', main: '255,32,32', deep: '160,0,18', aura: '255,0,30', glow: 'rgba(255,0,30,0.35)' },
   rose: { white: '243,232,239', main: '229,139,176', deep: '142,74,107', aura: '229,139,176', glow: 'rgba(229,139,176,0.35)' },
+  violet: { white: '246,239,255', main: '190,110,255', deep: '110,40,190', aura: '170,90,255', glow: 'rgba(170,90,255,0.35)' },
 } as const;
 
 export type SparkPalette = keyof typeof PALETTES;

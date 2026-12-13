@@ -31,6 +31,7 @@ const GROUPS: Opt[] = [
   { value: 'other', en: 'Other', ta: 'மற்றவை' },
 ]
 const REGULATIONS: Opt[] = [
+  { value: 'R2025', en: 'R-2025 (affiliated colleges, new regulation)', ta: 'R-2025 (இணைப்புக் கல்லூரிகள், புதிய ஒழுங்குமுறை)' },
   { value: 'R2021', en: 'R-2021 (affiliated colleges)', ta: 'R-2021 (இணைப்புக் கல்லூரிகள்)' },
   { value: 'R2023', en: 'R-2023 (university departments)', ta: 'R-2023 (பல்கலைக்கழகத் துறைகள்)' },
   { value: 'unsure', en: 'I am not sure', ta: 'எனக்குத் தெரியாது' },

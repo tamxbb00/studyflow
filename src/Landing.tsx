@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
+import Reveal from "./components/Reveal";
+import FallingStars from "./components/FallingStars";
 import { useAuth } from "./lib/authContext";
 import { useLang } from "./i18n/langContext";
 import "./Landing.css";
@@ -30,36 +32,83 @@ export default function Landing() {
 
   return (
     <main className="sf-landing">
-      <div className="sf-orb sf-orb-1" aria-hidden="true" />
-      <div className="sf-orb sf-orb-2" aria-hidden="true" />
-      <div className="sf-orb sf-orb-3" aria-hidden="true" />
-      <div className="sf-orb sf-orb-4" aria-hidden="true" />
+      {/* glossy spheres + light streaks (right side) */}
+      <div className="sf-scene" aria-hidden="true">
+        <Reveal type="zoom-in" delay={200} className="sf-slot sf-slot-big">
+          <div className="sf-sphere sf-blob" />
+        </Reveal>
+        <Reveal type="zoom-in" delay={450} className="sf-slot sf-slot-mid">
+          <div className="sf-sphere sf-float-b" />
+        </Reveal>
+        <Reveal type="zoom-in" delay={600} className="sf-slot sf-slot-s1">
+          <div className="sf-sphere sf-float-c" />
+        </Reveal>
+        <Reveal type="zoom-in" delay={750} className="sf-slot sf-slot-s2">
+          <div className="sf-sphere sf-float-a" />
+        </Reveal>
+        <Reveal type="zoom-in" delay={900} className="sf-slot sf-slot-s3">
+          <div className="sf-sphere sf-float-b" />
+        </Reveal>
+        <Reveal type="zoom-in" delay={500} className="sf-slot sf-slot-bl">
+          <div className="sf-sphere sf-float-c" />
+        </Reveal>
+        <i className="sf-streak sf-streak-1" />
+        <i className="sf-streak sf-streak-2" />
+        <i className="sf-streak sf-streak-3" />
+        <i className="sf-streak sf-streak-4" />
+        <i className="sf-streak sf-streak-5" />
+      </div>
 
-      <button type="button" className="sf-lang" onClick={toggle}>
-        {t("otherLanguage")}
-      </button>
+      {/* calm falling stars: no cursor reaction, no spark cursor */}
+      <FallingStars />
 
-      <section className="sf-glass" aria-labelledby="sf-title">
-        <h1 id="sf-title" className="sf-title">StudyFlow</h1>
-        <p className="sf-tagline">{t("tagline")}</p>
-        <p className="sf-detail">
-          Free for 10th, 11th and 12th (Tamil Nadu), Anna University and
-          Bharathidasan University students.
-        </p>
+      {/* top bar */}
+      <Reveal type="fade-down" delay={100} className="sf-nav-wrap">
+        <header className="sf-nav">
+          <span className="sf-logo" aria-label="StudyFlow">
+            <span>STUDY</span>
+            <span>FLOW</span>
+          </span>
+          <nav className="sf-nav-right" aria-label="Main">
+            <Link to="/privacy" className="sf-nav-link">Privacy</Link>
+            <button type="button" className="sf-lang" onClick={toggle}>
+              {t("otherLanguage")}
+            </button>
+          </nav>
+        </header>
+      </Reveal>
 
-        <ul className="sf-features">
-          <li>Subjects and notes</li>
-          <li>Study plan</li>
-          <li>Scan</li>
-          <li>Ask AI</li>
-          <li>Tamil and English</li>
-        </ul>
-
-        <div className="sf-actions">
-          <Link to={SIGN_IN_PATH} className="sf-btn sf-btn-solid">Sign in</Link>
-          <Link to={SIGN_UP_PATH} className="sf-btn sf-btn-glass">Create account</Link>
-        </div>
-
+      {/* hero text */}
+      <section className="sf-hero" aria-labelledby="sf-title">
+        <Reveal type="fade-right" delay={250}>
+          <p className="sf-eyebrow">Made by TAMX Wize Technologies</p>
+        </Reveal>
+        <Reveal type="fade-right" delay={400}>
+          <h1 id="sf-title" className="sf-title">StudyFlow</h1>
+        </Reveal>
+        <Reveal type="fade-left" delay={550}>
+          <p className="sf-tagline">{t("tagline")}</p>
+        </Reveal>
+        <Reveal type="fade-up" delay={700}>
+          <p className="sf-detail">
+            Free for 10th, 11th and 12th (Tamil Nadu), Anna University and
+            Bharathidasan University students.
+          </p>
+        </Reveal>
+        <Reveal type="fade-up" delay={850}>
+          <ul className="sf-features">
+            <li>Subjects and notes</li>
+            <li>Study plan</li>
+            <li>Scan</li>
+            <li>Ask AI</li>
+          </ul>
+        </Reveal>
+        <Reveal type="zoom-in" delay={1000}>
+          <div className="sf-actions">
+            <Link to={SIGN_IN_PATH} className="sf-btn sf-btn-solid">Sign in</Link>
+            <Link to={SIGN_UP_PATH} className="sf-btn sf-btn-outline">Create account</Link>
+          </div>
+        </Reveal>
         {problem && (
           <p role="alert" className="sf-error">
             {problem}
@@ -68,8 +117,7 @@ export default function Landing() {
       </section>
 
       <footer className="sf-foot">
-        © 2026 StudyFlow by TAMX Wize ·{" "}
-        <Link to="/privacy" className="sf-foot-link">Privacy</Link>
+        © 2026 StudyFlow · Made by TAMX Wize Technologies
       </footer>
     </main>
   );
