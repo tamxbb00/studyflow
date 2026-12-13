@@ -42,7 +42,7 @@ export default function Layout() {
       </main>
 
       <nav className="sticky bottom-0 z-10 flex border-t border-line bg-glass backdrop-blur-md">
-        <NavLink to="/" end className={linkClass}>{t('navHome')}</NavLink>
+        <NavLink to="/home" end className={linkClass}>{t('navHome')}</NavLink>
         <NavLink to="/dashboard" className={linkClass}>{t('navDashboard')}</NavLink>
         <NavLink to="/subjects" className={linkClass}>{t('navSubjects')}</NavLink>
         <NavLink to="/scan" className={linkClass}>{s('navScan')}</NavLink>

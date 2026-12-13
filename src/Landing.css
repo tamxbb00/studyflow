@@ -145,3 +145,25 @@
   .sf-orb { animation: none; }
   .sf-btn { transition: none; }
 }
+/* language switch (top right) */
+.sf-lang {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  right: 18px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.sf-lang:hover { background: rgba(255, 255, 255, 0.18); }
+.sf-lang:focus-visible { outline: 3px solid #ffd6f6; outline-offset: 3px; }
+
+.sf-error { margin: 18px 0 0; font-size: 0.9rem; color: #ffb3c7; }
+.sf-foot-link { color: inherit; text-decoration: underline; }

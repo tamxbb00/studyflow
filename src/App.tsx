@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import RequireOnboarded from './components/RequireOnboarded'
+import Landing from './Landing'
 import Home from './pages/Home'
 import Subjects from './pages/Subjects'
 import Onboarding from './pages/Onboarding'
@@ -41,6 +42,7 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route
         path="/login"
         element={
@@ -66,7 +68,7 @@ export default function App() {
         }
       />
       <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/home" element={<Home />} />
         <Route
           path="/subjects"
           element={
