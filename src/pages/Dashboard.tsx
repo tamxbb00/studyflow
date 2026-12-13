@@ -53,6 +53,18 @@ export default function Dashboard() {
             <p className="mt-1 text-sm text-mute">{t('dashSearchSub')}</p>
           </Link>
         </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 2) * 80}>
+          <Link to="/writing" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{t('dashWriteTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{t('dashWriteSub')}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 3) * 80}>
+          <Link to="/chat" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{t('dashChatTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{t('dashChatSub')}</p>
+          </Link>
+        </Reveal>
       </div>
     </div>
   )

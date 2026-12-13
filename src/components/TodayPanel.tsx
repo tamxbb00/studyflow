@@ -8,6 +8,7 @@ import { useNow } from '../lib/useNow'
 import { useProfile } from '../lib/useProfile'
 import { useTasks } from '../lib/useTasks'
 import { useTodayPlan } from '../lib/useTodayPlan'
+import { useWritingStats } from '../lib/useWriting'
 import DailyAsk from './DailyAsk'
 import FocusTimer from './FocusTimer'
 import StudyPlan from './StudyPlan'
@@ -22,6 +23,7 @@ export default function TodayPanel() {
   const { profile } = useProfile()
   const { today, yesterday, error, add, toggle, remove, moveTomorrow } = useTasks()
   const { cards: dueCards } = useDueCards()
+  const writing = useWritingStats()
   const now = useNow(30)
   const [skipped, setSkipped] = useState(() => {
     try {
@@ -84,6 +86,16 @@ export default function TodayPanel() {
         ) : (
           <p className="text-sm text-mute">{t('revisionNone')}</p>
         )}
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-bold">{t('writeCounterTitle')}</h2>
+        {writing && writing.week > 0 ? (
+          <p className="text-sm">{t('writeCounterLine', { today: String(writing.today), week: String(writing.week) })}</p>
+        ) : (
+          <p className="text-sm text-mute">{t('writeCounterNone')}</p>
+        )}
+        <Link to="/writing" className="btn inline-block rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink">{t('writeCounterOpen')}</Link>
       </section>
 
       <FocusTimer />

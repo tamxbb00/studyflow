@@ -31,6 +31,8 @@ import Revise from './pages/Revise'
 import SemesterFolder from './pages/SemesterFolder'
 import { enableRipple } from './lib/ripple'
 import PlanSettings from './pages/PlanSettings'
+import Writing from './pages/Writing'
+import Chat from './pages/Chat'
 
 /* loaded only when a student opens the login pages, so the 3D background stays out of the main bundle */
 const Login = lazy(() => import('./pages/Login'))
@@ -294,6 +296,26 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <BduSubject />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/writing"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Writing />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/chat"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Chat />
               </RequireOnboarded>
             </RequireAuth>
           }
