@@ -3,7 +3,7 @@
    What it does, in order:
    1. Checks the student is signed in (their Supabase login token).
    2. Counts one use against their daily limit (one counter for the helper, a separate one for the chat).
-   3. Asks the AI services in turn: Cerebras, Groq, Gemini, OpenRouter, then NVIDIA. If one is out of free quota or down, it moves to the next.
+   3. Asks the AI services in turn: Groq (two models), Gemini, OpenRouter, then NVIDIA. If one is out of free quota or down, it moves to the next.
       If none answers, the use is given back.
 
    Keys and model names come from environment variables (see .env.example). A service without a key is skipped. */
@@ -50,10 +50,10 @@ const SYSTEM =
 
 type Provider = { name: string; base: string; keyEnv: string; modelEnv: string; fallbackModel: string }
 
-/* Tried in this order. The first two run the strongest open model (gpt-oss-120b) and have small shared free limits, so a busy day moves on to the next service. */
+/* Tried in this order. Groq's two models each have their own free limit, so when the stronger one is busy the smaller one answers. */
 const BUILT_IN: Provider[] = [
-  { name: 'Cerebras', base: 'https://api.cerebras.ai/v1', keyEnv: 'CEREBRAS_API_KEY', modelEnv: 'CEREBRAS_MODEL', fallbackModel: 'gpt-oss-120b' },
   { name: 'Groq', base: 'https://api.groq.com/openai/v1', keyEnv: 'GROQ_API_KEY', modelEnv: 'GROQ_AI_MODEL', fallbackModel: 'openai/gpt-oss-120b' },
+  { name: 'Groq backup', base: 'https://api.groq.com/openai/v1', keyEnv: 'GROQ_API_KEY', modelEnv: 'GROQ_BACKUP_MODEL', fallbackModel: 'openai/gpt-oss-20b' },
   { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', keyEnv: 'GEMINI_API_KEY', modelEnv: 'GEMINI_MODEL', fallbackModel: 'gemini-3.8-flash' },
   { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyEnv: 'OPENROUTER_API_KEY', modelEnv: 'OPENROUTER_MODEL', fallbackModel: 'openrouter/free' },
   { name: 'NVIDIA', base: 'https://integrate.api.nvidia.com/v1', keyEnv: 'NVIDIA_API_KEY', modelEnv: 'NVIDIA_MODEL', fallbackModel: 'meta/llama-3.3-70b-instruct' },

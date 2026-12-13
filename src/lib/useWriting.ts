@@ -71,7 +71,16 @@ export function useWriting() {
     return null
   }
 
-  return { attempts, error, save }
+  /* Returns null when it worked, or an error message. */
+  async function remove(id: string): Promise<string | null> {
+    if (!supabase) return 'Not signed in'
+    const { error: e } = await supabase.from('writing_attempts').delete().eq('id', id)
+    if (e) return e.message
+    refresh()
+    return null
+  }
+
+  return { attempts, error, save, remove }
 }
 
 /* How many answers the student wrote today and in the last 7 days, for the dashboard. Null until loaded (or when the table is missing). */
