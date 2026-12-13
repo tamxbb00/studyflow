@@ -4,6 +4,7 @@ import { useLang } from '../i18n/langContext'
 import { useProfile } from '../lib/useProfile'
 import { SECTIONS } from '../data/sections'
 import TodayPanel from '../components/TodayPanel'
+import WeeklyCard from '../components/WeeklyCard'
 
 export default function Dashboard() {
   const { t } = useLang()
@@ -64,6 +65,9 @@ export default function Dashboard() {
             <p className="text-lg font-bold">{t('dashChatTitle')}</p>
             <p className="mt-1 text-sm text-mute">{t('dashChatSub')}</p>
           </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 4) * 80}>
+          <WeeklyCard />
         </Reveal>
       </div>
     </div>

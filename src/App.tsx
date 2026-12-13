@@ -33,6 +33,7 @@ import { enableRipple } from './lib/ripple'
 import PlanSettings from './pages/PlanSettings'
 import Writing from './pages/Writing'
 import Chat from './pages/Chat'
+import Weekly from './pages/Weekly'
 
 /* loaded only when a student opens the login pages, so the 3D background stays out of the main bundle */
 const Login = lazy(() => import('./pages/Login'))
@@ -77,6 +78,16 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <Subjects />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/weekly"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Weekly />
               </RequireOnboarded>
             </RequireAuth>
           }
