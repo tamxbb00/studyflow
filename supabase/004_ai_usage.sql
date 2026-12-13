@@ -63,7 +63,8 @@ revoke all on function public.bump_ai_usage(int, text) from public;
 revoke all on function public.refund_ai_usage(text) from public;
 revoke all on function public.get_ai_usage(text) from public;
 grant execute on function public.bump_ai_usage(int, text) to authenticated;
-grant execute on function public.refund_ai_usage(text) to authenticated;
+-- Students must not call the refund themselves, or they could reset their own limit.
+revoke execute on function public.refund_ai_usage(text) from public, anon, authenticated;
 grant execute on function public.get_ai_usage(text) to authenticated;
 grant usage on schema public to authenticated;
 grant select on public.ai_usage to authenticated;
