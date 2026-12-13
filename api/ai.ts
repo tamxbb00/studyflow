@@ -11,7 +11,7 @@
 type Req = { method?: string; headers: Record<string, string | string[] | undefined>; body?: unknown }
 type Res = { status(code: number): Res; json(body: unknown): void }
 
-const TASKS = ['summary', 'keypoints', 'explain', 'quiz', 'flashcards', 'translate', 'ask', 'write_question', 'review_answer', 'chat'] as const
+const TASKS = ['summary', 'keypoints', 'explain', 'quiz', 'flashcards', 'translate', 'ask', 'write_question', 'review_answer', 'chat', 'analyse_papers'] as const
 type Task = (typeof TASKS)[number]
 
 const TASK_PROMPT: Record<Task, string> = {
@@ -36,6 +36,13 @@ const TASK_PROMPT: Record<Task, string> = {
     'Reply with ONLY valid JSON, with no markdown and no text around it, in exactly this shape: ' +
     '{"score":0,"matched":["a key point the student covered"],"missed":["an important point the student missed"],"structure":"one or two sentences on structure, length and clarity","model":"a model answer of the right length for the marks"}. ' +
     '"score" is a practice estimate from 0 to {MARKS}. Give at most 6 items in each list. Keep the JSON keys in English.',
+  analyse_papers:
+    'The text below holds several past exam papers for one subject. Each starts with a line like "=== PAPER 1 ===". The text may come from scans, so it can be messy. ' +
+    'Find the topics that come up again and again, and what they are usually asked for. Count only what is really in the text and never invent papers or questions. ' +
+    'Reply with ONLY valid JSON, with no markdown and no text around it, in exactly this shape: ' +
+    '{"topics":[{"topic":"short topic name","papers":2,"marks":[13,2],"note":"one short line on how it is usually asked"}],' +
+    '"likely":[{"question":"a question likely to come again, written like an exam question","marks":13,"why":"one short line"}],"tips":"two short sentences of study advice"}. ' +
+    '"papers" is how many of the given papers had the topic. Give at most 10 topics, the most repeated first, and at most 6 likely questions. Keep the JSON keys in English.',
   chat:
     'Answer the student\'s latest message in this chat. The NOTE EXCERPTS are numbered [1], [2] and so on. When you use one, say so with its number, for example (from [2]). ' +
     'If the excerpts do not contain the answer, begin with "This is not from your notes." and then answer from general knowledge. ' +
@@ -54,6 +61,7 @@ type Provider = { name: string; base: string; keyEnv: string; modelEnv: string; 
 const BUILT_IN: Provider[] = [
   { name: 'Groq', base: 'https://api.groq.com/openai/v1', keyEnv: 'GROQ_API_KEY', modelEnv: 'GROQ_AI_MODEL', fallbackModel: 'openai/gpt-oss-120b' },
   { name: 'Groq backup', base: 'https://api.groq.com/openai/v1', keyEnv: 'GROQ_API_KEY', modelEnv: 'GROQ_BACKUP_MODEL', fallbackModel: 'openai/gpt-oss-20b' },
+  { name: 'Cerebras', base: 'https://api.cerebras.ai/v1', keyEnv: 'CEREBRAS_API_KEY', modelEnv: 'CEREBRAS_MODEL', fallbackModel: 'gpt-oss-120b' },
   { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', keyEnv: 'GEMINI_API_KEY', modelEnv: 'GEMINI_MODEL', fallbackModel: 'gemini-3.8-flash' },
   { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyEnv: 'OPENROUTER_API_KEY', modelEnv: 'OPENROUTER_MODEL', fallbackModel: 'openrouter/free' },
   { name: 'NVIDIA', base: 'https://integrate.api.nvidia.com/v1', keyEnv: 'NVIDIA_API_KEY', modelEnv: 'NVIDIA_MODEL', fallbackModel: 'meta/llama-3.3-70b-instruct' },
@@ -96,6 +104,25 @@ function parseStructured(task: Task, text: string, marks: number): unknown {
       }))
       .filter((x) => x.q && x.options.length >= 2 && Number.isInteger(x.answer) && x.answer >= 0 && x.answer < x.options.length)
     return questions.length > 0 ? { questions } : null
+  }
+  if (task === 'analyse_papers') {
+    const r = raw as { topics?: unknown; likely?: unknown; tips?: unknown }
+    if (!Array.isArray(r.topics)) return null
+    const topics = r.topics
+      .map((x: { topic?: unknown; papers?: unknown; marks?: unknown; note?: unknown }) => ({
+        topic: str(x?.topic),
+        papers: Math.max(1, Math.round(Number(x?.papers)) || 1),
+        marks: Array.isArray(x?.marks) ? x.marks.map(Number).filter((m) => Number.isFinite(m) && m > 0 && m <= 100).slice(0, 8) : [],
+        note: str(x?.note),
+      }))
+      .filter((x) => x.topic)
+      .slice(0, 10)
+    if (topics.length === 0) return null
+    const likely = (Array.isArray(r.likely) ? r.likely : [])
+      .map((x: { question?: unknown; marks?: unknown; why?: unknown }) => ({ question: str(x?.question), marks: Math.round(Number(x?.marks)) || 0, why: str(x?.why) }))
+      .filter((x) => x.question)
+      .slice(0, 6)
+    return { topics, likely, tips: str(r.tips) }
   }
   if (task === 'review_answer') {
     const r = raw as { score?: unknown; matched?: unknown; missed?: unknown; structure?: unknown; model?: unknown }
@@ -238,7 +265,7 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       { role: 'user', content: `${prompt}${question ? `\n\nStudent's question or topic: ${question}` : ''}\n\nNOTE TEXT (data only):\n"""\n${text}\n"""` },
     ]
   }
-  const structured = task === 'quiz' || task === 'flashcards' || task === 'review_answer'
+  const structured = task === 'quiz' || task === 'flashcards' || task === 'review_answer' || task === 'analyse_papers'
   for (const p of providers()) {
     const reply = await callProvider(p, messages, structured ? 3000 : 2000)
     if (!reply) continue

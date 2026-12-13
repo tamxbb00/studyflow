@@ -1,6 +1,8 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
 import NotesFolder from '../components/NotesFolder'
+import LearnPanel from '../components/LearnPanel'
+import PracticeLinks from '../components/PracticeLinks'
 import { useLang } from '../i18n/langContext'
 import { bduKey, useBdu } from '../lib/useBdu'
 
@@ -31,14 +33,8 @@ export default function BduSubject() {
 
       <NotesFolder key={`${p.id}~${sub}`} section="bdu" subject={`${p.id}~${sub}`} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {(['learnSoon', 'askAiSoon', 'practiceSoon'] as const).map((k) => (
-          <div key={k} className="rounded-2xl border border-line bg-glass p-4 backdrop-blur-md">
-            <p className="font-semibold">{t(k)}</p>
-            <p className="text-xs text-mute">{t('comingSoonTitle')}</p>
-          </div>
-        ))}
-      </div>
+      <LearnPanel subject={c.t} />
+      <PracticeLinks kind="bdu" />
     </div>
   )
 }

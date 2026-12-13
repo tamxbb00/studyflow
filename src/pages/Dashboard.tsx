@@ -5,9 +5,11 @@ import { useProfile } from '../lib/useProfile'
 import { SECTIONS } from '../data/sections'
 import TodayPanel from '../components/TodayPanel'
 import WeeklyCard from '../components/WeeklyCard'
+import { useX } from '../i18n/extra'
 
 export default function Dashboard() {
   const { t } = useLang()
+  const x = useX()
   const { profile } = useProfile()
   const myLevel = profile?.answers?.level
 
@@ -64,6 +66,18 @@ export default function Dashboard() {
           <Link to="/chat" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
             <p className="text-lg font-bold">{t('dashChatTitle')}</p>
             <p className="mt-1 text-sm text-mute">{t('dashChatSub')}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 5) * 80}>
+          <Link to="/analyser" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{x('dashAnalyserTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{x('dashAnalyserSub')}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 6) * 80}>
+          <Link to="/groups" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{x('dashGroupsTitle')}</p>
+            <p className="mt-1 text-sm text-mute">{x('dashGroupsSub')}</p>
           </Link>
         </Reveal>
         <Reveal type="fade-up" delay={(SECTIONS.length + 4) * 80}>

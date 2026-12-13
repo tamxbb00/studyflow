@@ -17,7 +17,7 @@ export default function CodeField({ value, onChange, error }: {
         maxLength={8}
         className="aub-input text-center text-2xl tracking-[0.5em]"
         placeholder="000000"
-        value={value}
+        value={value}   
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? 'code-error' : undefined}

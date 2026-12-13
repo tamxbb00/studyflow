@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { notify } from './toast'
 
-export type AiTask = 'summary' | 'keypoints' | 'explain' | 'quiz' | 'flashcards' | 'translate' | 'ask' | 'write_question' | 'review_answer' | 'chat'
+export type AiTask = 'summary' | 'keypoints' | 'explain' | 'quiz' | 'flashcards' | 'translate' | 'ask' | 'write_question' | 'review_answer' | 'chat' | 'analyse_papers'
 export type ChatTurn = { role: 'user' | 'assistant'; content: string }
 export type AiInput = {
   task: AiTask

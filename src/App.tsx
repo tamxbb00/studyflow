@@ -33,6 +33,9 @@ import { enableRipple } from './lib/ripple'
 import PlanSettings from './pages/PlanSettings'
 import Writing from './pages/Writing'
 import Chat from './pages/Chat'
+import Analyser from './pages/Analyser'
+import Groups from './pages/Groups'
+import GroupPage from './pages/GroupPage'
 import Weekly from './pages/Weekly'
 
 /* loaded only when a student opens the login pages, so the 3D background stays out of the main bundle */
@@ -317,6 +320,36 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <Writing />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/analyser"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Analyser />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/groups"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Groups />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/groups/:id"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <GroupPage />
               </RequireOnboarded>
             </RequireAuth>
           }

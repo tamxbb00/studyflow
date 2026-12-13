@@ -1,10 +1,22 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
 import NotesFolder from '../components/NotesFolder'
+import LearnPanel from '../components/LearnPanel'
+import PracticeLinks from '../components/PracticeLinks'
 import Syllabus from '../components/Syllabus'
 import { useSyllabus } from '../lib/useSyllabus'
 import { useLang } from '../i18n/langContext'
 import { courseKey, useAnna } from '../lib/useAnna'
+
+/* Topic buttons for the video finder: the bold headings ("Differential Calculus: ...") of the syllabus text. */
+function topicsOf(lines: string[] | undefined): string[] {
+  const out: string[] = []
+  for (const l of lines ?? []) {
+    const m = /^([A-Z][^:.]{2,60}):\s/.exec(l)
+    if (m && !out.includes(m[1])) out.push(m[1])
+  }
+  return out.slice(0, 6)
+}
 
 /* One Anna University subject: details, a notes folder, and placeholders for Learn, Ask AI and Practice. */
 export default function AnnaSubject() {
@@ -44,14 +56,8 @@ export default function AnnaSubject() {
 
       <NotesFolder key={`${p.id}~${sub}`} section="anna-r2025" subject={`${p.id}~${sub}`} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {(['learnSoon', 'askAiSoon', 'practiceSoon'] as const).map((k) => (
-          <div key={k} className="rounded-2xl border border-line bg-glass p-4 backdrop-blur-md">
-            <p className="font-semibold">{t(k)}</p>
-            <p className="text-xs text-mute">{t('comingSoonTitle')}</p>
-          </div>
-        ))}
-      </div>
+      <LearnPanel subject={c.title} topics={topicsOf(syl.rec?.b)} />
+      <PracticeLinks kind="anna" />
     </div>
   )
 }
