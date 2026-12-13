@@ -15,7 +15,7 @@ export default function FolderPage() {
   if (!folders) return <p className="pt-6 text-center text-mute">{t('loading')}</p>
   const folder = folders.find((f) => f.id === id)
   if (!folder) return <Navigate to="/subjects" replace />
-  return <FolderBody key={folder.id} folder={folder} others={folders.filter((f) => f.id !== folder.id)} setKeywords={setKeywords} remove={remove} />
+  return <FolderBody key={folder.id} folder={folder} others={folders.filter((f) => f.id !== folder.id && f.scope === folder.scope)} setKeywords={setKeywords} remove={remove} />
 }
 
 function FolderBody({
@@ -29,8 +29,12 @@ function FolderBody({
   setKeywords: (id: string, keywords: string) => Promise<string | null>
   remove: (id: string) => Promise<string | null>
 }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const navigate = useNavigate()
+  /* A folder added inside a semester goes back to that semester, not to My Subjects. */
+  const m = /^anna-r2025:(.+):(\d+)$/.exec(folder.scope)
+  const backTo = m ? `/anna/r2025/${m[1]}?sem=${m[2]}` : '/subjects'
+  const backText = m ? (lang === 'ta' ? 'பருவத்திற்குத் திரும்பு' : 'Back to semester') : t('backToSubjects')
   const [words, setWords] = useState(folder.keywords)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -43,12 +47,12 @@ function FolderBody({
     if (!window.confirm(`${t('confirmDeleteFolder')}\n${folder.name}`)) return
     const problem = await remove(folder.id)
     if (problem) setMessage(t('uploadFailed', { message: problem }))
-    else navigate('/subjects', { replace: true })
+    else navigate(backTo, { replace: true })
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/subjects" className="text-sm text-mute hover:text-ink">← {t('backToSubjects')}</Link>
+      <Link to={backTo} className="text-sm text-mute hover:text-ink">← {backText}</Link>
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{folder.name}</h1>
       </Reveal>

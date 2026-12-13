@@ -3,7 +3,8 @@ import { supabase } from './supabase'
 import { track } from './toast'
 import { useAuth } from './authContext'
 
-export type Folder = { id: string; name: string; keywords: string; created_at: string }
+/* scope is '' for My Subjects folders, or e.g. 'anna-r2025:<programme>:<semester>' for a folder added inside a semester. */
+export type Folder = { id: string; name: string; keywords: string; created_at: string; scope: string }
 
 /* The student's own subject folders (My Subjects). Private to them through Row Level Security. */
 export function useFolders() {
@@ -11,20 +12,29 @@ export function useFolders() {
   const [folders, setFolders] = useState<Folder[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
+  /* false until supabase/010_folder_scope.sql has been run: My Subjects keeps working, semester folders ask for the file. */
+  const [scopeReady, setScopeReady] = useState(true)
 
   useEffect(() => {
     if (!supabase || !user) return
     const client = supabase
     let cancelled = false
     async function load() {
-      const { data, error: readError } = await client
-        .from('folders')
-        .select('id,name,keywords,created_at')
-        .order('created_at', { ascending: true })
+      const withScope = await client.from('folders').select('id,name,keywords,created_at,scope').order('created_at', { ascending: true })
+      let rows = withScope.data as unknown as Partial<Folder>[] | null
+      let readError = withScope.error
+      let ready = true
+      if (readError && /scope/i.test(readError.message)) {
+        ready = false
+        const plain = await client.from('folders').select('id,name,keywords,created_at').order('created_at', { ascending: true })
+        rows = plain.data as unknown as Partial<Folder>[] | null
+        readError = plain.error
+      }
       if (cancelled) return
       if (readError) setError(readError.message)
       else {
-        setFolders(data as Folder[])
+        setFolders((rows ?? []).map((f) => ({ scope: '', ...f })) as Folder[])
+        setScopeReady(ready)
         setError(null)
       }
     }
@@ -36,9 +46,10 @@ export function useFolders() {
 
   const refresh = useCallback(() => setTick((n) => n + 1), [])
 
-  async function create(name: string, keywords: string): Promise<string | null> {
+  async function create(name: string, keywords: string, scope = ''): Promise<string | null> {
     if (!supabase) return 'Not signed in'
-    const { error: e } = await supabase.from('folders').insert({ name: name.trim(), keywords: keywords.trim() })
+    if (scope && !scopeReady) return 'Run supabase/010_folder_scope.sql in Supabase first (SQL Editor > New query > Run).'
+    const { error: e } = await supabase.from('folders').insert({ name: name.trim(), keywords: keywords.trim(), ...(scope ? { scope } : {}) })
     if (e) return e.message
     refresh()
     return null
@@ -70,7 +81,8 @@ export function useFolders() {
   return {
     folders,
     error,
-    create: (name: string, keywords: string) => track(create(name, keywords), 'folderCreated'),
+    scopeReady,
+    create: (name: string, keywords: string, scope = '') => track(create(name, keywords, scope), 'folderCreated'),
     setKeywords,
     remove: (id: string) => track(remove(id), 'folderDeleted'),
   }

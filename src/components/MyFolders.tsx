@@ -10,7 +10,8 @@ const field = 'w-full rounded-xl border border-line bg-glass2 px-4 py-3 text-ink
    Works for every class and programme, next to the ready-made subjects. */
 export default function MyFolders() {
   const { t } = useLang()
-  const { folders, error, create, setKeywords } = useFolders()
+  const { folders: all, error, create, setKeywords } = useFolders()
+  const folders = all ? all.filter((f) => !f.scope) : null /* semester folders live on their semester page */
   const [name, setName] = useState('')
   const [keywords, setWords] = useState('')
   const [message, setMessage] = useState<string | null>(null)

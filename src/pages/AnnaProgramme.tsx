@@ -7,6 +7,8 @@ import FolderCard from '../components/FolderCard'
 import { isMinorAnna } from '../lib/major'
 import { useNoteCounts } from '../lib/useNoteCounts'
 import SmartUpload from '../components/SmartUpload'
+import SemesterFolders from '../components/SemesterFolders'
+import { useFolders } from '../lib/useFolders'
 import { semesterTargets } from '../lib/semesterTargets'
 
 /* One programme: choose a semester and see its courses. */
@@ -17,6 +19,8 @@ export default function AnnaProgramme() {
   const data = useAnna()
   const [reload, setReload] = useState(0)
   const counts = useNoteCounts('anna-r2025', reload)
+  const mineCounts = useNoteCounts('mine', reload)
+  const mine = useFolders()
 
   if (!data) return <p className="pt-6 text-center text-mute">{t('loading')}</p>
   const p = data.find((x) => x.id === prog)
@@ -24,6 +28,10 @@ export default function AnnaProgramme() {
 
   const wanted = Number(params.get('sem'))
   const current = p.semesters.find((s) => s.sem === wanted) ?? p.semesters[0]
+
+  /* Folders the student added inside this semester are stored with a scope, so they do not show up on other semesters or on My Subjects. */
+  const scope = current ? `anna-r2025:${p.id}:${current.sem}` : ''
+  const semFolders = (mine.folders ?? []).filter((f) => f.scope === scope)
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
@@ -62,6 +70,7 @@ export default function AnnaProgramme() {
             [
               { id: `${p.id}~qp-${current.sem}`, name: t('qpTitle'), section: 'anna' },
               { id: `${p.id}~lab-${current.sem}`, name: t('labTitle'), section: 'anna' },
+              ...semFolders.map((f) => ({ id: f.id, name: f.name, section: 'mine' })),
             ],
           )}
           onSaved={() => setReload((n) => n + 1)}
@@ -104,6 +113,16 @@ export default function AnnaProgramme() {
           </p>
           {!current.verified && <p className="text-sm text-red-400">{t('unverifiedNote')}</p>}
         </div>
+      )}
+
+      {current && (
+        <SemesterFolders
+          key={scope}
+          folders={semFolders}
+          counts={mineCounts}
+          reserved={[...current.courses.map((c) => c.title), t('qpTitle'), t('labTitle')]}
+          onCreate={(name, keywords) => mine.create(name, keywords, scope)}
+        />
       )}
 
       {current && (
