@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import MicButton from '../components/MicButton'
+import ReadAloudButton from '../components/ReadAloudButton'
 import Reveal from '../components/Reveal'
 import { useLang } from '../i18n/langContext'
 import { askAi } from '../lib/askAi'
@@ -19,6 +21,8 @@ export default function Chat() {
   const [busy, setBusy] = useState(false)
   const [left, setLeft] = useState<number | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
+  const spoken = useRef('') /* what was already typed when the microphone was tapped */
+  const [micMsg, setMicMsg] = useState<string | null>(null)
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -73,6 +77,7 @@ export default function Chat() {
               {m.role === 'assistant' && m.searched && (
                 <p className="text-xs text-mute">{m.sources && m.sources.length > 0 ? t('chatFrom', { names: m.sources.map((s, n) => `[${n + 1}] ${s}`).join(', ') }) : t('chatNoNotes')}</p>
               )}
+              {m.role === 'assistant' && <ReadAloudButton text={m.content} />}
             </div>
           </div>
         ))}
@@ -95,8 +100,16 @@ export default function Chat() {
           aria-label={t('chatPlaceholder')}
           className="min-w-0 flex-1 rounded-xl border border-line bg-glass2 px-4 py-3 text-ink outline-none focus:border-ink"
         />
+        <MicButton
+          onStart={() => {
+            spoken.current = input.trim() ? `${input.trim()} ` : ''
+          }}
+          onText={(heard) => setInput((spoken.current + heard).slice(0, 1000))}
+          onMessage={setMicMsg}
+        />
         <button type="submit" disabled={busy || !input.trim()} className={button}>{t('chatSend')}</button>
       </form>
+      {micMsg && <p role="status" className="text-xs text-mute">{micMsg}</p>}
       <p className="text-xs text-mute">{t('chatNotice')}</p>
     </div>
   )

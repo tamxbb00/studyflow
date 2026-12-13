@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../i18n/langContext'
 import { loadNoteText } from '../lib/noteText'
+import ReadAloudButton from './ReadAloudButton'
 import type { Note } from '../lib/useNotes'
 
 /* Shows the text inside a note, so the student can select any part and tap Ask AI. */
@@ -30,6 +31,7 @@ export default function NoteReader({ note, onClose }: { note: Note; onClose: () 
         </div>
         {text === null && <p className="text-sm text-mute">{t('aiReading')}</p>}
         {text !== null && !text.trim() && <p className="text-sm text-mute">{t('aiNoText')}</p>}
+        {text?.trim() && <ReadAloudButton text={text} />}
         {text?.trim() && <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{text}</div>}
       </div>
     </div>
