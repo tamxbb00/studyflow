@@ -3,6 +3,8 @@ import Reveal from '../components/Reveal'
 import NotesFolder from '../components/NotesFolder'
 import LearnPanel from '../components/LearnPanel'
 import PracticeLinks from '../components/PracticeLinks'
+import QuickLinks from '../components/QuickLinks'
+import { isComputerProgramme, isComputerRelated } from '../lib/computerSubjects'
 import { useLang } from '../i18n/langContext'
 import { bduKey, useBdu } from '../lib/useBdu'
 
@@ -32,6 +34,8 @@ export default function BduSubject() {
       </Reveal>
 
       <NotesFolder key={`${p.id}~${sub}`} section="bdu" subject={`${p.id}~${sub}`} />
+
+      <QuickLinks computer={isComputerRelated(c.t) || isComputerProgramme(p.name)} />
 
       <LearnPanel subject={c.t} />
       <PracticeLinks kind="bdu" />

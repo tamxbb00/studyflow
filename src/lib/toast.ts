@@ -2,6 +2,7 @@
    A green tick means it worked, a red cross means it failed. The words come in English and Tamil. */
 const EN = {
   uploaded: 'File saved',
+  uploadedSmaller: 'File saved. Compressed from {from} to {to}',
   renamed: 'Renamed',
   moved: 'Moved',
   deleted: 'Deleted',
@@ -31,6 +32,7 @@ const EN = {
 
 const TA: typeof EN = {
   uploaded: 'கோப்பு சேமிக்கப்பட்டது',
+  uploadedSmaller: 'கோப்பு சேமிக்கப்பட்டது. {from} இலிருந்து {to} ஆகச் சுருக்கப்பட்டது',
   renamed: 'பெயர் மாற்றப்பட்டது',
   moved: 'நகர்த்தப்பட்டது',
   deleted: 'நீக்கப்பட்டது',

@@ -10,6 +10,8 @@ import SmartUpload from '../components/SmartUpload'
 import SemesterFolders from '../components/SemesterFolders'
 import { useFolders } from '../lib/useFolders'
 import { semesterTargets } from '../lib/semesterTargets'
+import QuickLinks from '../components/QuickLinks'
+import { isComputerProgramme } from '../lib/computerSubjects'
 
 /* One programme: choose a semester and see its courses. */
 export default function AnnaProgramme() {
@@ -138,6 +140,8 @@ export default function AnnaProgramme() {
           ))}
         </div>
       )}
+
+      <QuickLinks computer={isComputerProgramme(p.name)} />
 
       <div className="space-y-1">
         <a href={p.pdf} target="_blank" rel="noopener noreferrer" className="btn inline-block rounded-2xl border border-line bg-glass2 px-5 py-3 text-sm font-semibold text-ink">

@@ -3,6 +3,8 @@ import Reveal from '../components/Reveal'
 import NotesFolder from '../components/NotesFolder'
 import LearnPanel from '../components/LearnPanel'
 import PracticeLinks from '../components/PracticeLinks'
+import QuickLinks from '../components/QuickLinks'
+import { isComputerProgramme, isComputerRelated } from '../lib/computerSubjects'
 import Syllabus from '../components/Syllabus'
 import { useSyllabus } from '../lib/useSyllabus'
 import { useLang } from '../i18n/langContext'
@@ -55,6 +57,8 @@ export default function AnnaSubject() {
       )}
 
       <NotesFolder key={`${p.id}~${sub}`} section="anna-r2025" subject={`${p.id}~${sub}`} />
+
+      <QuickLinks computer={isComputerRelated(c.title) || isComputerProgramme(p.name)} />
 
       <LearnPanel subject={c.title} topics={topicsOf(syl.rec?.b)} />
       <PracticeLinks kind="anna" />

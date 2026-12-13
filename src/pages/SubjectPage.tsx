@@ -3,6 +3,8 @@ import Reveal from '../components/Reveal'
 import NotesFolder from '../components/NotesFolder'
 import LearnPanel from '../components/LearnPanel'
 import PracticeLinks from '../components/PracticeLinks'
+import QuickLinks from '../components/QuickLinks'
+import { isComputerRelated } from '../lib/computerSubjects'
 import { useLang } from '../i18n/langContext'
 import { SCHOOL_IDS, findSubject } from '../data/tn'
 
@@ -25,6 +27,8 @@ export default function SubjectPage() {
       </Reveal>
 
       <NotesFolder key={`${cls}/${subject}`} section={cls} subject={subject} />
+
+      <QuickLinks computer={isComputerRelated(info.en)} />
 
       <LearnPanel subject={info.en} />
       <PracticeLinks kind="school" />

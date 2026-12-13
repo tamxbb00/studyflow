@@ -6,6 +6,7 @@ import { useProfile } from '../lib/useProfile'
 import { GROUPS, SUBJECTS_10, TEXTBOOKS_URL, type Subject } from '../data/tn'
 import type { Key } from '../i18n/translations'
 import { useNoteCounts } from '../lib/useNoteCounts'
+import QuickLinks from '../components/QuickLinks'
 
 const TITLES: Record<string, Key> = { '10': 'card10', '11': 'card11', '12': 'card12' }
 
@@ -62,6 +63,8 @@ export default function ClassPage({ classId }: { classId: string }) {
           </Reveal>
         ))}
       </div>
+
+      <QuickLinks computer={subjects.some((s) => s.id === 'cs')} />
 
       <a href={TEXTBOOKS_URL} target="_blank" rel="noopener noreferrer" className="btn inline-block rounded-2xl border border-line bg-glass2 px-5 py-3 text-sm font-semibold text-ink">
         {t('officialTextbooks')} ↗

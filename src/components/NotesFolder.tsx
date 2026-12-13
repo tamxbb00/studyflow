@@ -126,6 +126,7 @@ export default function NotesFolder({
         />
       </div>
       <p className="text-xs text-mute">{t('notesHint')}</p>
+      <p className="text-xs text-mute">{t('compressHint')}</p>
       <div className="space-y-1">
         <div className="h-1.5 overflow-hidden rounded-full bg-glass2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((used / STUDENT_QUOTA) * 100))} aria-label={t('storageUsed')}>
           <div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, (used / STUDENT_QUOTA) * 100)}%` }} />

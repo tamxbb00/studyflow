@@ -8,6 +8,8 @@ import { isMinorBdu } from '../lib/major'
 import { useNoteCounts } from '../lib/useNoteCounts'
 import SmartUpload from '../components/SmartUpload'
 import { semesterTargets } from '../lib/semesterTargets'
+import QuickLinks from '../components/QuickLinks'
+import { isComputerProgramme } from '../lib/computerSubjects'
 
 /* One Bharathidasan programme: choose a semester and see its courses. */
 export default function BduProgramme() {
@@ -142,6 +144,8 @@ export default function BduProgramme() {
           </ul>
         </div>
       )}
+
+      <QuickLinks computer={isComputerProgramme(p.name)} />
 
       <div className="space-y-1">
         <a href="https://www.bdu.ac.in/" target="_blank" rel="noopener noreferrer" className="btn inline-block rounded-2xl border border-line bg-glass2 px-5 py-3 text-sm font-semibold text-ink">

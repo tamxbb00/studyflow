@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './authContext'
 import { extractText } from './extractText'
-import { report, track } from './toast'
+import { report, track, notify } from './toast'
+import { compressFile, sizeText } from './compress'
 
 export type Note = {
   id: string
@@ -29,19 +30,30 @@ export async function usedBytes(): Promise<number> {
 
 /* Saves one file into a subject folder: the file goes to the private bucket, a row goes in the notes table.
    `content` is the readable text of the file, saved so search can find it.
+   Photos, scanned PDFs and Word/PowerPoint pictures are made smaller first (pass { compress: false } for a file the app just built itself).
    Returns null when it worked, or 'type' / 'size' / 'quota' / an error message. */
-export async function uploadNote(userId: string, section: string, subject: string, file: File, content?: string): Promise<UploadProblem | null> {
-  return report(await uploadNoteCore(userId, section, subject, file, content), 'uploaded')
+export async function uploadNote(userId: string, section: string, subject: string, file: File, content?: string, opts?: { compress?: boolean }): Promise<UploadProblem | null> {
+  const info = { from: file.size, to: file.size }
+  const problem = await uploadNoteCore(userId, section, subject, file, content, opts?.compress !== false, info)
+  if (problem === null && info.to < info.from) {
+    notify('ok', 'uploadedSmaller', { from: sizeText(info.from), to: sizeText(info.to) })
+    return null
+  }
+  return report(problem, 'uploaded')
 }
 
-async function uploadNoteCore(userId: string, section: string, subject: string, file: File, content?: string): Promise<UploadProblem | null> {
+async function uploadNoteCore(userId: string, section: string, subject: string, original: File, content: string | undefined, compress: boolean, info: { from: number; to: number }): Promise<UploadProblem | null> {
   if (!supabase) return 'Not signed in'
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  const ext = original.name.split('.').pop()?.toLowerCase() ?? ''
   if (!ALLOWED.includes(ext)) return 'type'
+  if (original.size > MAX_BYTES * 6) return 'size' // far too big to even try making smaller
+
+  const text = content ?? (await extractText(original)) // read the words from the original, before it is made smaller
+  const file = compress ? (await compressFile(original)).file : original
+  info.to = file.size
   if (file.size > MAX_BYTES) return 'size'
   if ((await usedBytes()) + file.size > STUDENT_QUOTA) return 'quota'
 
-  const text = content ?? (await extractText(file))
   const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
   const part = (x: string) => x.replace(/[^a-zA-Z0-9._-]/g, '_') // storage keys reject characters such as ~
   const path = `${userId}/${part(section)}/${part(subject)}/${Date.now()}-${safe}`

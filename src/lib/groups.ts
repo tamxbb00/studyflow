@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './authContext'
 import { ALLOWED, MAX_BYTES } from './useNotes'
+import { compressFile } from './compress'
 
 export type Group = { id: string; name: string; code: string; owner_id: string; created_at: string }
 export type Member = { user_id: string; role: 'owner' | 'member'; member_name: string }
@@ -106,10 +107,13 @@ export function useGroup(id: string) {
 const safeName = (s: string): string => s.replace(/[^a-zA-Z0-9._-]/g, '_')
 
 /* Uploads one file into a group folder. Returns null when it worked, or a GroupProblem. */
-export async function addGroupFile(groupId: string, folder: string, file: File | Blob, fileName: string): Promise<GroupProblem | null> {
+export async function addGroupFile(groupId: string, folder: string, picked: File | Blob, pickedName: string): Promise<GroupProblem | null> {
   if (!supabase) return 'not signed in'
-  const ext = fileName.split('.').pop()?.toLowerCase() ?? ''
+  const ext = pickedName.split('.').pop()?.toLowerCase() ?? ''
   if (!ALLOWED.includes(ext)) return 'type'
+  const small = (await compressFile(new File([picked], pickedName, { type: picked.type }))).file // lighter photos and scans save group space too
+  const file: File | Blob = small
+  const fileName = small.name
   if (file.size > MAX_BYTES) return 'size'
   const path = `${groupId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${safeName(fileName)}`
   const up = await supabase.storage.from('group-files').upload(path, file, { contentType: file.type || undefined, upsert: false })

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { compressFile } from './compress'
 
 /* The private vault. Files are locked in the browser with a key made from the student's passphrase (PBKDF2 + AES-GCM).
    The passphrase and the key never leave the device, so nobody else can open the files, not even the site owner.
@@ -101,8 +102,9 @@ export async function listVault(): Promise<VaultFile[]> {
   return Promise.all(((data ?? []) as { id: string; name_enc: string; path: string; size: number; created_at: string }[]).map(async (r) => ({ id: r.id, name: await nameOf(k, r.name_enc), path: r.path, size: r.size, created_at: r.created_at })))
 }
 
-export async function addVaultFile(file: File): Promise<string | null> {
+export async function addVaultFile(picked: File): Promise<string | null> {
   if (!supabase || !key) return 'locked'
+  const file = (await compressFile(picked)).file // made smaller first, then locked
   if (file.size > VAULT_MAX_BYTES) return 'size'
   const { data: u } = await supabase.auth.getUser()
   const uid = u.user?.id

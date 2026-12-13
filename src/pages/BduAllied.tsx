@@ -1,6 +1,8 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import Reveal from '../components/Reveal'
 import NotesFolder from '../components/NotesFolder'
+import QuickLinks from '../components/QuickLinks'
+import { isComputerRelated } from '../lib/computerSubjects'
 import { useLang } from '../i18n/langContext'
 import { useBdu } from '../lib/useBdu'
 
@@ -23,6 +25,7 @@ export default function BduAllied() {
         <p className="text-xs text-mute">{t('alliedNote')}</p>
       </Reveal>
       <NotesFolder key={a.id} section="bdu" subject={a.id} />
+      <QuickLinks computer={isComputerRelated(a.name)} />
     </div>
   )
 }
