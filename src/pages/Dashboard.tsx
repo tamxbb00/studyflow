@@ -11,7 +11,8 @@ import { useNewCounts } from '../lib/groups'
 import { useIsAdmin } from '../lib/admin'
 
 export default function Dashboard() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
+  const tx = (en: string, ta: string) => (lang === 'ta' ? ta : en)
   const x = useX()
   const m = useM()
   const { total: newFiles } = useNewCounts()
@@ -104,8 +105,20 @@ export default function Dashboard() {
             <p className="mt-1 text-sm text-mute">{m('mDashCodeSub')}</p>
           </Link>
         </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 11) * 80}>
+          <Link to="/placement" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{tx('Placement corner', 'வேலைவாய்ப்புப் பகுதி')}</p>
+            <p className="mt-1 text-sm text-mute">{tx('Aptitude, interview practice and resume', 'ஆப்டிட்யூட், நேர்காணல் பயிற்சி, ரெஸ்யூம்')}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 12) * 80}>
+          <Link to="/offline" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{tx('Offline notes', 'ஆஃப்லைன் குறிப்புகள்')}</p>
+            <p className="mt-1 text-sm text-mute">{tx('Notes that open without internet', 'இணையம் இல்லாமல் திறக்கும் குறிப்புகள்')}</p>
+          </Link>
+        </Reveal>
         {isAdmin && (
-          <Reveal type="fade-up" delay={(SECTIONS.length + 11) * 80}>
+          <Reveal type="fade-up" delay={(SECTIONS.length + 13) * 80}>
             <Link to="/admin" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
               <p className="text-lg font-bold">{m('aTitle')}</p>
               <p className="mt-1 text-sm text-mute">{m('aSub')}</p>

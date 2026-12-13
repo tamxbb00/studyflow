@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
 import { daysUntil } from '../lib/dates'
+import { nextExam } from '../lib/exams'
 import { dayKey } from '../lib/focusLog'
 import { useDueCards } from '../lib/useDueCards'
 import { useNow } from '../lib/useNow'
@@ -19,7 +20,7 @@ const SKIP_KEY = 'studyflow-ask-skip'
 
 /* The top of the dashboard: exam countdown, the daily question, today's plan and tasks with deadlines, revision, and the focus timer. */
 export default function TodayPanel() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { profile } = useProfile()
   const { today, yesterday, error, add, toggle, remove, moveTomorrow } = useTasks()
   const { cards: dueCards } = useDueCards()
@@ -35,8 +36,9 @@ export default function TodayPanel() {
 
   const answers = (profile?.answers ?? {}) as Record<string, string | undefined>
   const plan = useTodayPlan(answers, dueCards?.length ?? 0, now)
-  const exam = answers.examName?.trim()
-  const left = answers.examDate ? daysUntil(answers.examDate) : null
+  const coming = nextExam(profile?.answers ?? {}, now)
+  const exam = coming.name.trim()
+  const left = coming.date ? daysUntil(coming.date) : null
 
   async function saveDay(items: { title: string; deadline: string }[]): Promise<string | null> {
     for (const item of items) {
@@ -68,6 +70,7 @@ export default function TodayPanel() {
         ) : (
           <p className="text-sm text-mute">{t('examPassed', { name: exam || t('examYour') })}</p>
         )}
+        <Link to="/plan-settings" className="inline-block text-sm underline">{lang === 'ta' ? 'தேர்வு அட்டவணை படத்தைச் சேர்' : 'Add your exam timetable photo'}</Link>
       </section>
 
       {today !== null && today.length === 0 && !skipped && <DailyAsk plan={plan} now={now} onSave={saveDay} onSkip={skipToday} />}

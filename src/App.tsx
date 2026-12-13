@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import RequireOnboarded from './components/RequireOnboarded'
@@ -41,6 +41,10 @@ import Vault from './pages/Vault'
 import Typing from './pages/Typing'
 import Coding from './pages/Coding'
 import Admin from './pages/Admin'
+import LabRecord from './pages/LabRecord'
+import Offline from './pages/Offline'
+import Placement from './pages/Placement'
+import { hasOffline } from './lib/offline'
 
 /* loaded only when a student opens the login pages, so the 3D background stays out of the main bundle */
 const Login = lazy(() => import('./pages/Login'))
@@ -49,6 +53,15 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 
 export default function App() {
   useEffect(() => enableRipple(), [])
+
+  /* Opened without internet: go straight to the notes kept on this device, because the other pages need the server. */
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (!navigator.onLine && hasOffline() && pathname !== '/offline') navigate('/offline', { replace: true })
+    // only when the app is first opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <Routes>
@@ -178,6 +191,27 @@ export default function App() {
           }
         />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/offline" element={<Offline />} />
+        <Route
+          path="/placement"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Placement />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/lab-record/:section/:prog/:sem"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <LabRecord />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
         <Route
           path="/revise"
           element={

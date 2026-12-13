@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Reveal from '../components/Reveal'
+import TimetableImport from '../components/TimetableImport'
 import { useLang } from '../i18n/langContext'
 import { useProfile } from '../lib/useProfile'
 
@@ -95,6 +96,8 @@ function Form({
           </div>
         )}
       </section>
+
+      <TimetableImport answers={answers} save={save} />
 
       <section className={card}>
         <label className="block space-y-1">

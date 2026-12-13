@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, configProblem } from './supabase'
 import { AuthContext, type AuthValue } from './authContext'
+import { claimOffline, clearOffline } from './offline'
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -33,6 +34,12 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     })
     return () => data.subscription.unsubscribe()
   }, [])
+
+  /* offline notes saved by a different account are removed */
+  const userId = session?.user.id
+  useEffect(() => {
+    if (userId) void claimOffline(userId)
+  }, [userId])
 
   const value = useMemo<AuthValue>(
     () => ({
@@ -96,6 +103,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         return updateError ? updateError.message : null
       },
       signOut: async () => {
+        await clearOffline()
         if (supabase) await supabase.auth.signOut()
       },
     }),

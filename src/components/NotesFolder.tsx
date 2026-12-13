@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
 import { STUDENT_QUOTA, useNotes, type Note } from '../lib/useNotes'
 import { useScanText } from '../lib/scanText'
 import AiHelper from './AiHelper'
 import NoteReader from './NoteReader'
+import { useAuth } from '../lib/authContext'
+import { offlineIds, removeOffline, saveOffline } from '../lib/offline'
 
 function size(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -23,7 +25,11 @@ export default function NotesFolder({
   subject: string
   moveTargets?: { id: string; name: string }[]
 }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
+  const tx = (en: string, ta: string) => (lang === 'ta' ? ta : en)
+  const { user } = useAuth()
+  const [kept, setKept] = useState<string[]>([])
+  const [keeping, setKeeping] = useState<string | null>(null)
   const s = useScanText()
   const here = useLocation().pathname
   const { notes, used, loading, error, upload, rename, move, remove, open } = useNotes(section, subject)
@@ -32,6 +38,24 @@ export default function NotesFolder({
   const [message, setMessage] = useState<string | null>(null)
   const [helpNote, setHelpNote] = useState<Note | null>(null)
   const [readNote, setReadNote] = useState<Note | null>(null)
+
+  useEffect(() => {
+    void offlineIds().then(setKept)
+  }, [])
+
+  async function handleOffline(note: Note) {
+    if (!user) return
+    setKeeping(note.id)
+    setMessage(null)
+    if (kept.includes(note.id)) await removeOffline(note.id)
+    else {
+      const problem = await saveOffline(user.id, note)
+      if (problem === 'network') setMessage(tx('Could not download the file. Check your internet.', 'கோப்பைப் பதிவிறக்க முடியவில்லை. இணையத்தைச் சரிபார்க்கவும்.'))
+      if (problem === 'space') setMessage(tx('This device has no room to keep the file.', 'இந்தச் சாதனத்தில் கோப்பைச் சேமிக்க இடமில்லை.'))
+    }
+    setKept(await offlineIds())
+    setKeeping(null)
+  }
 
   function explain(problem: string): string {
     if (problem === 'type') return t('fileType')
@@ -77,6 +101,7 @@ export default function NotesFolder({
     if (!window.confirm(`${t('confirmDelete')}\n${note.file_name}`)) return
     const problem = await remove(note)
     if (problem) setMessage(t('uploadFailed', { message: problem }))
+    else await removeOffline(note.id)
   }
 
   return (
@@ -147,6 +172,9 @@ export default function NotesFolder({
               )}
               <button type="button" className={smallButton} onClick={() => void handleOpen(n)}>
                 {t('openFile')}
+              </button>
+              <button type="button" className={smallButton} disabled={keeping !== null} aria-pressed={kept.includes(n.id)} onClick={() => void handleOffline(n)}>
+                {keeping === n.id ? '…' : kept.includes(n.id) ? tx('✓ Offline', '✓ ஆஃப்லைன்') : tx('Save offline', 'ஆஃப்லைனில் சேமி')}
               </button>
               <button type="button" className={smallButton} onClick={() => void handleDelete(n)}>
                 {t('deleteFile')}

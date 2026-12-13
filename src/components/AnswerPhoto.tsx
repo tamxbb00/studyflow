@@ -1,25 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useLang } from '../i18n/langContext'
 import { supabase } from '../lib/supabase'
+import { shrink } from '../lib/shrink'
 
 const button = 'btn rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50'
 const MAX_PAGES = 4
-
-/* A phone photo is large, so it is shrunk to at most 1600 pixels and saved as JPEG before it is sent. */
-async function shrink(file: File): Promise<string> {
-  const picture = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(picture.width * scale)
-  canvas.height = Math.round(picture.height * scale)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('no canvas')
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(picture, 0, 0, canvas.width, canvas.height)
-  picture.close()
-  return canvas.toDataURL('image/jpeg', 0.8)
-}
 
 /* "Take photo" and "Upload photo" for students who cannot type: the handwriting is read and handed to onText. */
 export default function AnswerPhoto({ disabled, onText, onBusy }: { disabled: boolean; onText: (text: string) => void; onBusy: (busy: boolean) => void }) {

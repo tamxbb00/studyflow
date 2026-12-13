@@ -3,6 +3,7 @@ import { GROUPS, SUBJECTS_10 } from '../data/tn'
 import { useLang } from '../i18n/langContext'
 import { buildPlan, type Plan, type PlanSubject } from './plan'
 import { useFolders } from './useFolders'
+import { nextExam } from './exams'
 
 /* Builds today's plan from the sign-up answers and the student's subjects. */
 export function useTodayPlan(answers: Record<string, unknown>, dueCards: number, now: Date): Plan {
@@ -15,6 +16,8 @@ export function useTodayPlan(answers: Record<string, unknown>, dueCards: number,
     if (school) return school.map((s) => ({ name: lang === 'ta' ? s.ta : s.en, match: [s.en, s.ta] }))
     return (folders ?? []).map((f) => ({ name: f.name, match: [f.name] }))
   }, [a.level, a.group, folders, lang])
+
+  const exam = nextExam(answers, now)
 
   return buildPlan({
     now,
@@ -32,7 +35,7 @@ export function useTodayPlan(answers: Record<string, unknown>, dueCards: number,
     tuitionStart: a.tuitionStart,
     tuitionEnd: a.tuitionEnd,
     saturday: a.saturday,
-    examName: a.examName,
-    examDate: a.examDate,
+    examName: exam.name,
+    examDate: exam.date,
   })
 }

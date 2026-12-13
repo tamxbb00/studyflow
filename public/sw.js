@@ -1,8 +1,23 @@
 /* StudyFlow's service worker. It only keeps the app shell and static files, so the app opens quickly and still opens offline.
-   It never stores students' notes, logins or AI answers: other websites and /api/ are left alone. */
+   It never stores students' notes, logins or AI answers: other websites and /api/ are left alone.
+   (Notes a student saves for offline use are kept by the app itself, in IndexedDB.) */
 const CACHE = 'studyflow-v1'
 
-self.addEventListener('install', () => self.skipWaiting())
+/* Saves the app right away, so it opens offline even after only one visit. */
+async function keepShell() {
+  const page = await fetch('/index.html', { cache: 'no-store' })
+  if (!page.ok) return
+  const html = await page.clone().text()
+  const cache = await caches.open(CACHE)
+  await cache.put('/index.html', page)
+  const files = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
+  await Promise.all(files.map((f) => cache.add(f).catch(() => {})))
+}
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting()
+  event.waitUntil(keepShell().catch(() => {}))
+})
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -24,8 +39,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone()
-          void caches.open(CACHE).then((c) => c.put('/index.html', copy))
+          if (res.ok) {
+            const copy = res.clone()
+            void caches.open(CACHE).then((c) => c.put('/index.html', copy))
+          }
           return res
         })
         .catch(async () => (await caches.match('/index.html')) ?? Response.error()),
