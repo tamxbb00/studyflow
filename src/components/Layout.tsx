@@ -6,6 +6,7 @@ import UserMenu from './UserMenu'
 import OfflineBanner from './OfflineBanner'
 import SelectionAsk from './SelectionAsk'
 import AskAiButton from './AskAiButton'
+import Footer from './Footer'
 import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
 import { useScanText } from '../lib/scanText'
@@ -40,6 +41,8 @@ export default function Layout() {
         <Outlet />
         <p className="mt-8 text-center text-xs text-mute"><Link to="/privacy" className="underline">{t('privTitle')}</Link></p>
       </main>
+
+      <Footer />
 
       <nav className="sticky bottom-0 z-10 flex border-t border-line bg-glass backdrop-blur-md">
         <NavLink to="/home" end className={linkClass}>{t('navHome')}</NavLink>

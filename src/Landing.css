@@ -13,6 +13,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overflow: clip; /* clip (not hidden) so the footer can stick to the bottom of the window */
   color: var(--sf-text);
   background:
     radial-gradient(1200px 700px at 85% 10%, #4b1597 0%, transparent 60%),
@@ -141,7 +142,7 @@
   justify-content: center;
   align-items: flex-start;
   width: min(100%, 560px);
-  padding: 24px clamp(18px, 6vw, 90px) 70px;
+  padding: 12px clamp(18px, 6vw, 90px) 12px;
 }
 .sf-eyebrow {
   margin: 0 0 14px;
@@ -209,14 +210,22 @@
 .sf-error { margin: 18px 0 0; font-size: 0.9rem; color: #ffb3c7; }
 
 .sf-foot {
-  position: absolute;
+  position: relative;
   z-index: 2;
-  bottom: 16px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 0.8rem;
-  color: var(--sf-muted);
+  margin-top: auto;
+  /* the landing page is always dark purple, so keep the footer colours fixed
+     even when the app is switched to the light theme */
+  --ink: #f6efff;
+  --mute: #c9b8e8;
+  --glass: rgba(18, 6, 43, 0.4);
+  --glass2: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.16);
+}
+/* slimmer footer on the landing page so it fits in one screen */
+.sf-foot footer { padding-top: 12px; padding-bottom: 12px; }
+@media (min-width: 768px) {
+  /* on desktop it stays at the bottom of the window even if the page is a little taller */
+  .sf-foot { position: sticky; bottom: 0; }
 }
 
 /* falling stars canvas */

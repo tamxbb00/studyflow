@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import Reveal from "./components/Reveal";
 import FallingStars from "./components/FallingStars";
+import Footer from "./components/Footer";
 import { useAuth } from "./lib/authContext";
 import { useLang } from "./i18n/langContext";
 import "./Landing.css";
@@ -116,9 +117,9 @@ export default function Landing() {
         )}
       </section>
 
-      <footer className="sf-foot">
-        © 2026 StudyFlow · Made by TAMX Wize Technologies
-      </footer>
+      <div className="sf-foot">
+        <Footer />
+      </div>
     </main>
   );
 }
