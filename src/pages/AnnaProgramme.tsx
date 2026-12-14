@@ -37,7 +37,7 @@ export default function AnnaProgramme() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/anna/r2025" className="text-sm text-mute hover:text-ink">← {t('backToDepartments')}</Link>
+      <Link to="/anna/r2025" className="backlink text-sm text-mute hover:text-ink">← {t('backToDepartments')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{p.name}</h1>
         <p className="text-sm text-mute">{p.faculty} · {t('r2025')}</p>

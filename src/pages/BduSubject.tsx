@@ -3,6 +3,7 @@ import Reveal from '../components/Reveal'
 import NotesFolder from '../components/NotesFolder'
 import LearnPanel from '../components/LearnPanel'
 import PracticeLinks from '../components/PracticeLinks'
+import McqCard from '../components/McqCard'
 import QuickLinks from '../components/QuickLinks'
 import { isComputerProgramme, isComputerRelated } from '../lib/computerSubjects'
 import { useLang } from '../i18n/langContext'
@@ -23,7 +24,7 @@ export default function BduSubject() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to={`/bdu/${p.id}?sem=${sem}`} className="text-sm text-mute hover:text-ink">← {t('backToSemesters')}</Link>
+      <Link to={`/bdu/${p.id}?sem=${sem}`} className="backlink text-sm text-mute hover:text-ink">← {t('backToSemesters')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{c.t}</h1>
         <p className="text-sm text-mute">
@@ -38,6 +39,7 @@ export default function BduSubject() {
       <QuickLinks computer={isComputerRelated(c.t) || isComputerProgramme(p.name)} />
 
       <LearnPanel subject={c.t} />
+      <McqCard subject={c.t} subjectKey={`bdu:${sub}`} />
       <PracticeLinks kind="bdu" />
     </div>
   )

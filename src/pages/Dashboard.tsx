@@ -4,6 +4,7 @@ import { useLang } from '../i18n/langContext'
 import { useProfile } from '../lib/useProfile'
 import { SECTIONS } from '../data/sections'
 import TodayPanel from '../components/TodayPanel'
+import McqProgressPanel from '../components/McqProgressPanel'
 import WeeklyCard from '../components/WeeklyCard'
 import { useX } from '../i18n/extra'
 import { useM } from '../i18n/more'
@@ -21,15 +22,16 @@ export default function Dashboard() {
   const myLevel = profile?.answers?.level
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pt-4">
+    <div className="mx-auto max-w-3xl lg:max-w-5xl space-y-5 pt-4">
       <Reveal type="fade-down">
         <h1 className="text-3xl font-bold">{t('dashboardTitle')}</h1>
         <p className="mt-1 text-mute">{t('dashboardSub')}</p>
       </Reveal>
 
       <TodayPanel />
+      <McqProgressPanel />
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map((s, i) => {
           const mine = s.levelValue !== undefined && s.levelValue === myLevel
           return (
@@ -55,6 +57,12 @@ export default function Dashboard() {
           <Link to="/tools" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
             <p className="text-lg font-bold">{t('dashToolsTitle')}</p>
             <p className="mt-1 text-sm text-mute">{t('dashToolsSub')}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 1) * 80}>
+          <Link to="/mcq" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{lang === 'ta' ? 'MCQ பயிற்சி சரிபார்ப்பு' : 'MCQ practice checker'}</p>
+            <p className="mt-1 text-sm text-mute">{lang === 'ta' ? 'பயிற்சி வினாடி வினா இணைப்பை ஒட்டி, காரணத்துடன் பதில்களைப் பாருங்கள்.' : 'Paste a practice quiz link and see answers with reasons.'}</p>
           </Link>
         </Reveal>
         <Reveal type="fade-up" delay={(SECTIONS.length + 1) * 80}>

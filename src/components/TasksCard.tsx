@@ -101,7 +101,7 @@ export default function TasksCard({
               <div className="flex items-center gap-3">
                 <input type="checkbox" checked={x.done} onChange={() => void toggle(x)} aria-label={x.title} className="h-5 w-5 shrink-0" />
                 <span className={`min-w-0 flex-1 break-words text-sm ${x.done ? 'text-mute line-through' : ''}`}>{x.title}</span>
-                <button type="button" onClick={() => void remove(x)} aria-label={t('deleteFile')} className="text-sm text-mute hover:text-ink">✕</button>
+                <button type="button" onClick={() => void remove(x)} aria-label={t('deleteFile')} className="px-3 text-sm text-mute hover:text-ink">✕</button>
               </div>
               {s && <p className={`pl-8 text-xs ${s.tone}`}>{s.text}</p>}
               {late && <button type="button" onClick={() => void moveTomorrow(x)} className={`${button} ml-8`}>{t('taskMoveTomorrow')}</button>}

@@ -106,7 +106,7 @@ export default function NotesFolder({
 
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="text-lg font-bold">{t('myNotes')}</h2>
         <div className="flex flex-wrap justify-end gap-2">
           <Link to={`/scan?section=${encodeURIComponent(section)}&subject=${encodeURIComponent(subject)}&back=${encodeURIComponent(here)}`} className={smallButton}>

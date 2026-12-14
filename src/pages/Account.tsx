@@ -126,7 +126,7 @@ export default function Account() {
         {message && <p className="text-sm text-red-400">{message}</p>}
       </section>
 
-      <Link to="/privacy" className="text-sm text-mute hover:text-ink">{t('privTitle')} →</Link>
+      <Link to="/privacy" className="backlink text-sm text-mute hover:text-ink">{t('privTitle')} →</Link>
     </div>
   )
 }

@@ -11,7 +11,7 @@ export default function LanguageToggle() {
       onClick={toggle}
       aria-label={t('switchLanguage')}
       title={t('switchLanguage')}
-      className="btn h-10 rounded-full border border-line bg-glass2 px-4 text-sm font-semibold text-ink backdrop-blur-md"
+      className="btn h-11 rounded-full border border-line bg-glass2 px-3 text-sm sm:px-4 font-semibold text-ink backdrop-blur-md"
     >
       <span lang={other}>{t('otherLanguage')}</span>
     </button>

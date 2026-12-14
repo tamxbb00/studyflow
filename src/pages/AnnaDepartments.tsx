@@ -21,7 +21,7 @@ export default function AnnaDepartments() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/section/anna" className="text-sm text-mute hover:text-ink">← {t('cardAnna')}</Link>
+      <Link to="/section/anna" className="backlink text-sm text-mute hover:text-ink">← {t('cardAnna')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-3xl font-bold">{t('r2025')}</h1>
         <p className="text-mute">{t('r2025Sub')}</p>

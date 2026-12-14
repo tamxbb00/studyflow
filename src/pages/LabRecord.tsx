@@ -136,7 +136,7 @@ function Builder({ userId, section, prog, sem }: { userId: string; section: stri
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to={`/folder/${section}/${prog}/lab/${sem}`} className="text-sm text-mute hover:text-ink">← {tx('Lab records folder', 'ஆய்வகப் பதிவுக் கோப்புறை')}</Link>
+      <Link to={`/folder/${section}/${prog}/lab/${sem}`} className="backlink text-sm text-mute hover:text-ink">← {tx('Lab records folder', 'ஆய்வகப் பதிவுக் கோப்புறை')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{tx('Lab record builder', 'ஆய்வகப் பதிவு உருவாக்கி')}</h1>
         <p className="mt-1 text-sm text-mute">{tx('Your typing is kept on this device only, until you download or save the PDF.', 'நீங்கள் தட்டச்சு செய்வது PDF பதிவிறக்கும் அல்லது சேமிக்கும் வரை இந்தச் சாதனத்தில் மட்டுமே இருக்கும்.')}</p>

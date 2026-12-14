@@ -32,7 +32,7 @@ export default function Weekly() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pt-4">
-      <Link to="/dashboard" className="text-sm text-mute hover:text-ink">← {t('backToDashboard')}</Link>
+      <Link to="/dashboard" className="backlink text-sm text-mute hover:text-ink">← {t('backToDashboard')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-3xl font-bold">{t('weeklyTitle')}</h1>
         <p className="mt-1 text-mute">{t('weeklySub')}</p>

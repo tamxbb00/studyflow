@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/langContext'
 import { askAi } from '../lib/askAi'
 
@@ -14,6 +15,7 @@ export default function AskAiButton() {
   const [turns, setTurns] = useState<Turn[]>([])
   const [problem, setProblem] = useState<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
@@ -36,6 +38,8 @@ export default function AskAiButton() {
     setBusy(false)
   }
 
+  if (pathname === '/chat') return null
+
   return (
     <>
       {open && (
@@ -43,7 +47,7 @@ export default function AskAiButton() {
           data-no-ask
           role="dialog"
           aria-label={t('askAiButton')}
-          className="fixed bottom-36 right-4 z-40 flex max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl border border-line bg-[var(--bg)] shadow-2xl"
+          className="fab-panel flex flex-col rounded-2xl border border-line bg-[var(--bg)] shadow-2xl"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="font-bold">✦ {t('askAiButton')}</p>
@@ -101,9 +105,10 @@ export default function AskAiButton() {
         onClick={() => setOpen((v) => !v)}
         aria-label={t('askAiButton')}
         aria-expanded={open}
-        className="btn fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full border border-ink bg-[var(--bg)] px-4 py-3 text-sm font-bold text-ink shadow-lg"
+        className="btn fab-ask flex h-12 w-12 items-center justify-center gap-2 rounded-full border border-ink bg-[var(--bg)] text-sm font-bold text-ink shadow-lg sm:w-auto sm:px-4"
       >
-        ✦ {t('askAiButton')}
+        <span aria-hidden="true" className="text-lg leading-none sm:text-sm">✦</span>
+        <span className="hidden sm:inline">{t('askAiButton')}</span>
       </button>
     </>
   )

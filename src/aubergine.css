@@ -79,3 +79,10 @@ html.aub-theme ::selection { background: #E58BB0; color: #111111; }
   .aub-rise, .aub-ambient > i { animation: none; }
   .aub-input, .aub-btn, .aub-google { transition: none; }
 }
+/* phones turned sideways: less empty space around the sign-in card, and clear of notches */
+@media (max-height: 520px) {
+  .aub > main { padding-top: 1rem; padding-bottom: 1rem; }
+  .aub-glass { padding: 1.25rem 1.5rem; }
+  .aub h1 { font-size: 1.75rem; }
+}
+.aub > main { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }

@@ -125,7 +125,7 @@ export default function Search() {
           {t('indexOld')}
         </button>
       </div>
-      <Link to="/subjects" className="text-sm text-mute hover:text-ink">← {t('backToSubjects')}</Link>
+      <Link to="/subjects" className="backlink text-sm text-mute hover:text-ink">← {t('backToSubjects')}</Link>
     </div>
   )
 }

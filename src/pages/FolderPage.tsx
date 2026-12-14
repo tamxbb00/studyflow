@@ -52,7 +52,7 @@ function FolderBody({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to={backTo} className="text-sm text-mute hover:text-ink">← {backText}</Link>
+      <Link to={backTo} className="backlink text-sm text-mute hover:text-ink">← {backText}</Link>
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{folder.name}</h1>
       </Reveal>

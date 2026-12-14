@@ -6,6 +6,7 @@ import ScanPages from '../components/ScanPages'
 import { useLang } from '../i18n/langContext'
 import { useAuth } from '../lib/authContext'
 import { addKeywords, isSure, learnWords, rankFolders, type Ranked } from '../lib/autosort'
+import { sortWithAi } from '../lib/sortAi'
 import { ocrBlobs } from '../lib/ocr'
 import { buildPdf, detectCorners, enhance, warp, type Mode, type Pt } from '../lib/scan'
 import { autoPage, breathe, canvasToPage, loadPhoto, MAX_PAGES, type Page } from '../lib/scanPages'
@@ -203,8 +204,22 @@ export default function Scan() {
       setSavedThere(true)
       return
     }
-    const ranked = rankFolders({ name: base, text }, folders ?? [])
-    setPrepared({ file, text, ranked, sure: isSure(ranked), choice: ranked[0] && ranked[0].score > 0 ? ranked[0].id : '' })
+    const list = folders ?? []
+    const ranked = rankFolders({ name: base, text }, list)
+    // 1. With scanned text, ask the AI (server function /api/sort). It picks a folder only when it is confident (0.5 or more).
+    if (text.trim() && list.length > 0) {
+      const ai = await sortWithAi({ name: file.name, text }, list.map((f) => f.name))
+      if (ai.ok) {
+        const hit = ai.sorted ? list.find((f) => f.name === ai.folder) : undefined
+        setPrepared({ file, text, ranked, sure: !!hit, choice: hit ? hit.id : '' })
+        setBusy(null)
+        return
+      }
+    }
+    // 2. No text, or the AI could not answer: keyword match on this device. A folder is chosen only when it is clearly the winner,
+    //    otherwise nothing is chosen and the student picks (the list is still sorted best match first).
+    const sure = isSure(ranked)
+    setPrepared({ file, text, ranked, sure, choice: sure ? ranked[0].id : '' })
     setBusy(null)
   }
 
@@ -247,7 +262,7 @@ export default function Scan() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to={target ? back : '/subjects'} className="text-sm text-mute hover:text-ink">← {target ? s('backToNotes') : t('backToSubjects')}</Link>
+      <Link to={target ? back : '/subjects'} className="backlink text-sm text-mute hover:text-ink">← {target ? s('backToNotes') : t('backToSubjects')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-3xl font-bold">{t('scanTitle')}</h1>
         <p className="mt-1 text-mute">{t('scanHint')}</p>
@@ -390,7 +405,7 @@ export default function Scan() {
             <div className="space-y-2">
               <p className="text-sm font-semibold">{prepared.file.name}</p>
               <p className="text-sm text-mute">
-                {prepared.sure ? t('looksLike', { name: folderName(prepared.choice) }) : prepared.choice ? t('notSureTop', { name: folderName(prepared.choice) }) : t('noMatch')}
+                {prepared.sure ? t('looksLike', { name: folderName(prepared.choice) }) : prepared.ranked[0] && prepared.ranked[0].score > 0 ? t('notSureTop', { name: prepared.ranked[0].name }) : t('noMatch')}
               </p>
               <div className="flex flex-wrap gap-2">
                 <select

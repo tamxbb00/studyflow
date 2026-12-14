@@ -14,7 +14,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? t('switchToLight') : t('switchToDark')}
       title={dark ? t('lightMode') : t('darkMode')}
-      className="btn relative grid h-10 w-10 place-items-center rounded-full border border-line bg-glass2 text-ink backdrop-blur-md"
+      className="btn relative grid h-11 w-11 place-items-center rounded-full border border-line bg-glass2 text-ink backdrop-blur-md"
     >
       <svg
         viewBox="0 0 24 24"

@@ -18,7 +18,7 @@ export default function BduAllied() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/bdu" className="text-sm text-mute hover:text-ink">← {t('backToProgrammes')}</Link>
+      <Link to="/bdu" className="backlink text-sm text-mute hover:text-ink">← {t('backToProgrammes')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{a.name}</h1>
         <p className="text-sm text-mute">{t('alliedFor')}: {a.serves}</p>

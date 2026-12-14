@@ -24,6 +24,7 @@ import BduRules from './pages/BduRules'
 import FolderPage from './pages/FolderPage'
 import Search from './pages/Search'
 import Tools from './pages/Tools'
+import Mcq from './pages/Mcq'
 import Scan from './pages/Scan'
 import Privacy from './pages/Privacy'
 import Account from './pages/Account'
@@ -69,7 +70,7 @@ export default function App() {
       <Route
         path="/login"
         element={
-          <Suspense fallback={<div className="min-h-screen" style={{ background: '#160F17' }} />}>
+          <Suspense fallback={<div className="min-h-dvh" style={{ background: '#160F17' }} />}>
             <Login />
           </Suspense>
         }
@@ -77,7 +78,7 @@ export default function App() {
       <Route
         path="/signup"
         element={
-          <Suspense fallback={<div className="min-h-screen" style={{ background: '#160F17' }} />}>
+          <Suspense fallback={<div className="min-h-dvh" style={{ background: '#160F17' }} />}>
             <Signup />
           </Suspense>
         }
@@ -85,7 +86,7 @@ export default function App() {
       <Route
         path="/forgot-password"
         element={
-          <Suspense fallback={<div className="min-h-screen" style={{ background: '#160F17' }} />}>
+          <Suspense fallback={<div className="min-h-dvh" style={{ background: '#160F17' }} />}>
             <ForgotPassword />
           </Suspense>
         }
@@ -148,6 +149,16 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <Search />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/mcq"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Mcq />
               </RequireOnboarded>
             </RequireAuth>
           }

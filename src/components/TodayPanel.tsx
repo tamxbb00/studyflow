@@ -58,7 +58,7 @@ export default function TodayPanel() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
       <section className={card}>
         <h2 className="text-lg font-bold">{t('examCountdown')}</h2>
         {left === null ? (

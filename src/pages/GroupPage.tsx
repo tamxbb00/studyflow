@@ -114,7 +114,7 @@ export default function GroupPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/groups" className="text-sm text-mute hover:text-ink">{x('gBack')}</Link>
+      <Link to="/groups" className="backlink text-sm text-mute hover:text-ink">{x('gBack')}</Link>
       <Reveal type="fade-down">
         <h1 className="break-words text-3xl font-bold">{group.name}</h1>
       </Reveal>

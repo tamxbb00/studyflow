@@ -24,7 +24,7 @@ export default function AuthShell({ title, heading, intro, children }: {
   }, [title])
 
   return (
-    <div className="aub relative isolate flex min-h-screen flex-col">
+    <div className="aub relative isolate flex min-h-dvh flex-col">
       <ParticleField palette="rose" />
       <div className="aub-ambient" aria-hidden="true"><i className="o1" /><i className="o3" /></div>
       <SparkCursor palette="rose" />

@@ -32,7 +32,7 @@ export default function Privacy() {
       {CONTACT_EMAIL && (
         <p className="text-sm">{t('privContact')} <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
       )}
-      <Link to="/account" className="text-sm text-mute hover:text-ink">{t('privAccountLink')} →</Link>
+      <Link to="/account" className="backlink text-sm text-mute hover:text-ink">{t('privAccountLink')} →</Link>
     </div>
   )
 }

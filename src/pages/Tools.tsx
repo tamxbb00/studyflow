@@ -37,7 +37,7 @@ export default function Tools() {
 
       <section className={card}>
         <h2 className="text-lg font-bold">{t('gpaTitle')}</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(['anna', 'bdu'] as const).map((s) => (
             <button key={s} type="button" aria-pressed={scale === s} onClick={() => setScale(s)} className={`${small} ${scale === s ? 'border-ink' : ''}`}>
               {s === 'anna' ? t('scaleAnna') : t('scaleBdu')}

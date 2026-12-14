@@ -73,7 +73,7 @@ export default function Admin() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pt-4">
-      <Link to="/dashboard" className="text-sm text-mute hover:text-ink">{m('vBack')}</Link>
+      <Link to="/dashboard" className="backlink text-sm text-mute hover:text-ink">{m('vBack')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-3xl font-bold">{m('aTitle')}</h1>
         <p className="mt-1 text-mute">{m('aSub')}</p>

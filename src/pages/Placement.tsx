@@ -71,7 +71,7 @@ export default function Placement() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/dashboard" className="text-sm text-mute hover:text-ink">← {tx('Dashboard', 'டாஷ்போர்டு')}</Link>
+      <Link to="/dashboard" className="backlink text-sm text-mute hover:text-ink">← {tx('Dashboard', 'டாஷ்போர்டு')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-3xl font-bold">{tx('Placement corner', 'வேலைவாய்ப்புப் பகுதி')}</h1>
         <p className="mt-1 text-mute">{tx('Get ready for campus interviews.', 'கேம்பஸ் நேர்காணலுக்குத் தயாராகுங்கள்.')}</p>

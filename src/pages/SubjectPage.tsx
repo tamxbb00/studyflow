@@ -3,6 +3,7 @@ import Reveal from '../components/Reveal'
 import NotesFolder from '../components/NotesFolder'
 import LearnPanel from '../components/LearnPanel'
 import PracticeLinks from '../components/PracticeLinks'
+import McqCard from '../components/McqCard'
 import QuickLinks from '../components/QuickLinks'
 import { isComputerRelated } from '../lib/computerSubjects'
 import { useLang } from '../i18n/langContext'
@@ -18,7 +19,7 @@ export default function SubjectPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to={`/section/${cls}`} className="text-sm text-mute hover:text-ink">
+      <Link to={`/section/${cls}`} className="backlink text-sm text-mute hover:text-ink">
         ← {t('backToSubjectList')}
       </Link>
       <Reveal type="fade-down">
@@ -31,6 +32,7 @@ export default function SubjectPage() {
       <QuickLinks computer={isComputerRelated(info.en)} />
 
       <LearnPanel subject={info.en} />
+      <McqCard subject={info[lang]} subjectKey={`school:${cls}:${subject}`} />
       <PracticeLinks kind="school" />
     </div>
   )

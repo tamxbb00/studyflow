@@ -39,7 +39,7 @@ export default function AnnaCommon() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-4">
-      <Link to="/anna/r2025" className="text-sm text-mute hover:text-ink">← {t('backToDepartments')}</Link>
+      <Link to="/anna/r2025" className="backlink text-sm text-mute hover:text-ink">← {t('backToDepartments')}</Link>
       <Reveal type="fade-down">
         <h1 className="text-2xl font-bold">{t('annaCommonTitle')}</h1>
         <p className="text-sm text-mute">{t('annaCommonSub')}</p>

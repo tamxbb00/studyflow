@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-/* While you run `npm run dev`, this serves /api/ai and /api/sort from api/ai.ts and api/sort.ts, the same files Vercel runs after deploying.
+/* While you run `npm run dev`, this serves /api/ai, /api/sort and /api/mcq from api/ai.ts and api/sort.ts, the same files Vercel runs after deploying.
    The secret keys are read from .env.local here, on the server side only. Restart `npm run dev` after editing .env.local. */
 function apiDev(): Plugin {
   return {
@@ -12,7 +12,7 @@ function apiDev(): Plugin {
       for (const [k, v] of Object.entries(loadEnv(server.config.mode, process.cwd(), ''))) {
         if (process.env[k] === undefined) process.env[k] = v
       }
-      for (const route of ['ai', 'sort', 'read', 'videos']) server.middlewares.use(`/api/${route}`, (req, res) => {
+      for (const route of ['ai', 'sort', 'mcq', 'read', 'videos']) server.middlewares.use(`/api/${route}`, (req, res) => {
         const chunks: Buffer[] = []
         req.on('data', (c: Buffer) => chunks.push(c))
         req.on('end', () => {
