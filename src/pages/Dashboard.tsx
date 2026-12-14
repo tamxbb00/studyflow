@@ -5,6 +5,7 @@ import { useProfile } from '../lib/useProfile'
 import { SECTIONS } from '../data/sections'
 import TodayPanel from '../components/TodayPanel'
 import McqProgressPanel from '../components/McqProgressPanel'
+import AssignmentsDue from '../components/AssignmentsDue'
 import WeeklyCard from '../components/WeeklyCard'
 import { useX } from '../i18n/extra'
 import { useM } from '../i18n/more'
@@ -29,6 +30,7 @@ export default function Dashboard() {
       </Reveal>
 
       <TodayPanel />
+      <AssignmentsDue />
       <McqProgressPanel />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

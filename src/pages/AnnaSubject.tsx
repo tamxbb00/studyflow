@@ -4,6 +4,7 @@ import NotesFolder from '../components/NotesFolder'
 import LearnPanel from '../components/LearnPanel'
 import PracticeLinks from '../components/PracticeLinks'
 import McqCard from '../components/McqCard'
+import AssignmentsCard from '../components/AssignmentsCard'
 import QuickLinks from '../components/QuickLinks'
 import { isComputerProgramme, isComputerRelated } from '../lib/computerSubjects'
 import Syllabus from '../components/Syllabus'
@@ -62,6 +63,7 @@ export default function AnnaSubject() {
       <QuickLinks computer={isComputerRelated(c.title) || isComputerProgramme(p.name)} />
 
       <LearnPanel subject={c.title} topics={topicsOf(syl.rec?.b)} />
+      <AssignmentsCard key={`${p.id}~${sub}`} subjectKey={`anna:${p.id}~${sub}`} subjectTitle={c.title} />
       <McqCard subject={c.title} subjectKey={`anna:${sub}`} />
       <PracticeLinks kind="anna" />
     </div>

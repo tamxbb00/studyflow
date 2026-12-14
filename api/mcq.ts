@@ -62,6 +62,13 @@ async function loadForm(start: URL): Promise<string | null> {
   return null
 }
 
+/* Forms often start with a "Class / Department / Name" field. It is not a quiz question, so it is left out (the answers then count only real questions). */
+const INFO_FIELD = /^(?:select\s+|choose\s+|enter\s+|your\s+)?(?:class|department|dept|branch|stream|section|year|semester|batch|course|college|name|roll\s*(?:no|number)?|register\s*(?:no|number)?|reg\.?\s*no)\b[\s:?*.-]*$/i
+
+/* Removes typed numbering such as "1. " from a question and "a) " from an option, so the page does not show "2. 1. ..." or "B) b) ...". */
+const stripQuestionNo = (t: string): string => t.replace(/^\s*(?:Q\s*)?\d{1,3}\s*[).:-]\s*/i, '').trim()
+const stripOptionLabel = (t: string): string => t.replace(/^\s*\(?[A-Ha-h]\s*[).:]\s+/, '').trim()
+
 /* Google Forms puts the whole form in one JavaScript list called FB_PUBLIC_LOAD_DATA_.
    Each question is [id, title, help, type, [[entryId, [[option], ...], required]]]. Type 2 = one choice, 3 = dropdown, 4 = tick boxes. */
 export function readForm(html: string): Question[] {
@@ -80,11 +87,13 @@ export function readForm(html: string): Question[] {
     if (!Array.isArray(it)) continue
     const type = it[3]
     if (type !== 2 && type !== 3 && type !== 4) continue
-    const title = typeof it[1] === 'string' ? it[1].trim() : ''
+    const rawTitle = typeof it[1] === 'string' ? it[1].trim() : ''
+    if (INFO_FIELD.test(rawTitle)) continue
+    const title = stripQuestionNo(rawTitle)
     const opts = (it[4] as unknown[][] | undefined)?.[0]?.[1]
     if (!title || !Array.isArray(opts)) continue
     const options = opts
-      .map((o) => (Array.isArray(o) && typeof o[0] === 'string' ? o[0].trim() : ''))
+      .map((o) => (Array.isArray(o) && typeof o[0] === 'string' ? stripOptionLabel(o[0]) : ''))
       .filter(Boolean)
       .slice(0, MAX_OPTIONS)
     if (options.length < 2) continue
