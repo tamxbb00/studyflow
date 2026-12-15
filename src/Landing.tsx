@@ -1,3 +1,4 @@
+import SupportSection from './components/SupportSection'
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import Reveal from "./components/Reveal";
@@ -118,7 +119,8 @@ export default function Landing() {
       </section>
 
       <div className="sf-foot">
-        <Footer />
+        
+        <SupportSection /><Footer />
       </div>
     </main>
   );

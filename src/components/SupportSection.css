@@ -1,0 +1,61 @@
+/* Home page: request for Google Play launch support, with contact buttons. */
+
+/* Keep the first screen exactly as it was: the spheres stay on the first screen and the hero still fills it,
+   because the page is now longer than one screen. */
+.sf-landing .sf-scene { bottom: auto; height: 100vh; height: 100dvh; }
+.sf-landing .sf-hero { flex: 1 0 auto; min-height: calc(100vh - 110px); min-height: calc(100dvh - 110px); }
+
+.sp {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 24px clamp(18px, 6vw, 90px) 130px; /* bottom room so the footer never covers the buttons */
+  display: flex;
+  justify-content: center;
+}
+.sp-card {
+  width: min(100%, 860px);
+  padding: clamp(20px, 4vw, 40px);
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(145deg, rgba(60, 20, 120, 0.45), rgba(20, 8, 50, 0.6));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8), inset 0 1px rgba(255, 255, 255, 0.12);
+  color: #f6efff;
+}
+.sp-eyebrow { margin: 0 0 8px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #c9b8e8; }
+.sp-title { margin: 0 0 12px; font-size: clamp(1.5rem, 4.5vw, 2.4rem); line-height: 1.15; font-weight: 800; }
+.sp-body { margin: 0 0 16px; max-width: 62ch; font-size: 1rem; line-height: 1.65; color: #e3d8f5; }
+.sp-who { margin: 0 0 14px; font-size: 0.95rem; color: #e3d8f5; }
+.sp-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #c9b8e8; }
+
+.sp-links { display: grid; gap: 12px; }
+.sp-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.3s, border-color 0.3s, transform 0.3s;
+}
+.sp-link:hover, .sp-link:focus-visible { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.4); transform: translateY(-2px); outline: none; }
+.sp-link:focus-visible { box-shadow: 0 0 0 3px #ffd6f6; }
+.sp-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); }
+.sp-icon svg { width: 24px; height: 24px; }
+.sp-text { display: flex; flex-direction: column; min-width: 0; }
+.sp-value { font-size: clamp(1rem, 3.6vw, 1.25rem); font-weight: 800; }
+.sp-email { overflow-wrap: anywhere; font-size: clamp(0.9rem, 3.2vw, 1.1rem); }
+.sp-cta { margin-left: auto; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #25d366; }
+
+.sp-wa .sp-icon { color: #25d366; background: rgba(37, 211, 102, 0.14); }
+.sp-wa:hover { border-color: rgba(37, 211, 102, 0.6); }
+.sp-wa:hover .sp-icon { color: #06210f; background: #25d366; }
+
+@media (max-width: 480px) { .sp-cta { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sp-link { transition: none; } .sp-link:hover { transform: none; } }

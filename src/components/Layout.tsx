@@ -7,6 +7,7 @@ import UserMenu from './UserMenu'
 import OfflineBanner from './OfflineBanner'
 import SelectionAsk from './SelectionAsk'
 import AskAiButton from './AskAiButton'
+import WelcomeLoader from './WelcomeLoader'
 import { useLang } from '../i18n/langContext'
 import { useScanText } from '../lib/scanText'
 
@@ -50,6 +51,7 @@ export default function Layout() {
 
   return (
     <div className="relative flex min-h-dvh flex-col text-ink">
+      <WelcomeLoader />
       <FluidBackground />
 
       <header className="app-header relative z-30 flex items-center justify-between gap-2 border-b border-line bg-glass backdrop-blur-md">
