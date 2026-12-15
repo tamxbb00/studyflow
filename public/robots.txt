@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 
 # Replace YOUR-SITE with your real address (for example studyflow.vercel.app), then upload to Google Search Console.
-Sitemap: https://YOUR-SITE/sitemap.xml
+Sitemap: https://studyflow-six-liard.vercel.app/
