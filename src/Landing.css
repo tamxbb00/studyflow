@@ -277,3 +277,5 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .sf-hero { padding-bottom: 12px !important; }
 }
+.sf-btn-contact { min-width: 130px; }
+.sf-contact-page .sf-nav { position: relative; z-index: 3; }

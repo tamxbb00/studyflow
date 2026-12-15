@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import RequireOnboarded from './components/RequireOnboarded'
 import Landing from './Landing'
+import Contact from './pages/Contact'
 import Home from './pages/Home'
 import Subjects from './pages/Subjects'
 import Onboarding from './pages/Onboarding'
@@ -67,6 +68,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/contact" element={<Contact />} />
       <Route
         path="/login"
         element={

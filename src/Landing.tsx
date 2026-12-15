@@ -1,4 +1,3 @@
-import SupportSection from './components/SupportSection'
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import Reveal from "./components/Reveal";
@@ -109,6 +108,7 @@ export default function Landing() {
           <div className="sf-actions">
             <Link to={SIGN_IN_PATH} className="sf-btn sf-btn-solid">Sign in</Link>
             <Link to={SIGN_UP_PATH} className="sf-btn sf-btn-outline">Create account</Link>
+            <Link to="/contact" className="sf-btn sf-btn-outline sf-btn-contact">Contact</Link>
           </div>
         </Reveal>
         {problem && (
@@ -120,7 +120,7 @@ export default function Landing() {
 
       <div className="sf-foot">
         
-        <SupportSection /><Footer />
+        <Footer />
       </div>
     </main>
   );
