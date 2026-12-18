@@ -1,0 +1,18 @@
+/* Paste button that turns into a round Enter (send) button once a link is in the box, like Claude's send button. */
+.mcq-go { position: relative; width: 2rem; height: 2rem; flex: none; margin-right: .125rem; border-radius: 9999px; display: grid; place-items: center; color: var(--color-mute, #888); background: transparent; transition: background .35s, color .35s, transform .35s cubic-bezier(.34,1.56,.64,1), box-shadow .35s; }
+.mcq-go svg { position: absolute; transition: transform .45s cubic-bezier(.34,1.56,.64,1), opacity .25s; }
+.mcq-go .ic-paste { opacity: 1; transform: scale(1) rotate(0); }
+.mcq-go .ic-enter { opacity: 0; transform: scale(.3) rotate(-90deg); }
+.mcq-go.ready { color: #fff; background: linear-gradient(135deg, #7c5cff, #ff6ad5); box-shadow: 0 0 0 0 rgba(124,92,255,.5); animation: mcq-pulse 2s ease-out infinite; }
+.mcq-go.ready .ic-paste { opacity: 0; transform: scale(.3) rotate(90deg); }
+.mcq-go.ready .ic-enter { opacity: 1; transform: scale(1) rotate(0); }
+.mcq-go.ready:active { transform: scale(.92); }
+.mcq-go.busy { animation: none; pointer-events: none; }
+.mcq-go.busy::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; border: 2px solid transparent; border-top-color: #4ff0c8; border-right-color: #ff6ad5; animation: mcq-spin .8s linear infinite; }
+.mcq-go.busy .ic-enter { animation: mcq-bob .9s ease-in-out infinite; }
+.mcq-pop { animation: mcq-pop .3s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes mcq-pulse { 0% { box-shadow: 0 0 0 0 rgba(124,92,255,.5); } 70%, 100% { box-shadow: 0 0 0 5px rgba(124,92,255,0); } }
+@keyframes mcq-spin { to { transform: rotate(360deg); } }
+@keyframes mcq-bob { 50% { transform: translateY(-2px) scale(1); } }
+@keyframes mcq-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mcq-go, .mcq-go svg { transition: none; } .mcq-go.ready, .mcq-go.busy::after, .mcq-go.busy .ic-enter, .mcq-pop { animation: none; } }

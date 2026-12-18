@@ -22,6 +22,14 @@ const ALLOWED_HOSTS = new Set(['docs.google.com', 'forms.gle', 'forms.google.com
 
 const env = (name: string): string => process.env[name]?.trim() ?? ''
 
+/* All keys of one service: NAME, NAME_2, NAME_3 (only the ones that are set). The order is shuffled on every call, so different requests start
+   with different keys and the free quota is spread across them. The rest of the list are backups when a key is out of quota or refused. */
+const keyList = (name: string): string[] => {
+  const keys = [name, `${name}_2`, `${name}_3`].map(env).filter(Boolean)
+  const i = keys.length > 1 ? Math.floor(Math.random() * keys.length) : 0
+  return [...keys.slice(i), ...keys.slice(0, i)]
+}
+
 function bearer(req: Req): string {
   const h = req.headers.authorization ?? req.headers.Authorization
   const v = Array.isArray(h) ? h[0] : h
@@ -62,15 +70,12 @@ async function loadForm(start: URL): Promise<string | null> {
   return null
 }
 
-/* Forms often start with a "Class / Department / Name" field. It is not a quiz question, so it is left out (the answers then count only real questions). */
-const INFO_FIELD = /^(?:select\s+|choose\s+|enter\s+|your\s+)?(?:class|department|dept|branch|stream|section|year|semester|batch|course|college|name|roll\s*(?:no|number)?|register\s*(?:no|number)?|reg\.?\s*no)\b[\s:?*.-]*$/i
-
-/* Removes typed numbering such as "1. " from a question and "a) " from an option, so the page does not show "2. 1. ..." or "B) b) ...". */
-const stripQuestionNo = (t: string): string => t.replace(/^\s*(?:Q\s*)?\d{1,3}\s*[).:-]\s*/i, '').trim()
-const stripOptionLabel = (t: string): string => t.replace(/^\s*\(?[A-Ha-h]\s*[).:]\s+/, '').trim()
-
 /* Google Forms puts the whole form in one JavaScript list called FB_PUBLIC_LOAD_DATA_.
    Each question is [id, title, help, type, [[entryId, [[option], ...], required]]]. Type 2 = one choice, 3 = dropdown, 4 = tick boxes. */
+/* Forms often open with "which class are you in / name / register number / department". Those are not quiz questions, so leading ones are skipped. */
+const DETAILS = /\b(class|classes|department|dept|year|section|sec|name|register|roll|reg\.? ?no|email|e-mail|college|semester|sem|batch|mobile|phone|branch|group|இடம்|வகுப்பு|பெயர்)\b/i
+export const isDetailsQuestion = (title: string): boolean => title.length <= 60 && DETAILS.test(title)
+
 export function readForm(html: string): Question[] {
   const m = /FB_PUBLIC_LOAD_DATA_\s*=\s*(\[[\s\S]*?\])\s*;\s*<\/script>/.exec(html)
   if (!m) return []
@@ -87,16 +92,15 @@ export function readForm(html: string): Question[] {
     if (!Array.isArray(it)) continue
     const type = it[3]
     if (type !== 2 && type !== 3 && type !== 4) continue
-    const rawTitle = typeof it[1] === 'string' ? it[1].trim() : ''
-    if (INFO_FIELD.test(rawTitle)) continue
-    const title = stripQuestionNo(rawTitle)
+    const title = typeof it[1] === 'string' ? it[1].trim() : ''
     const opts = (it[4] as unknown[][] | undefined)?.[0]?.[1]
     if (!title || !Array.isArray(opts)) continue
     const options = opts
-      .map((o) => (Array.isArray(o) && typeof o[0] === 'string' ? stripOptionLabel(o[0]) : ''))
+      .map((o) => (Array.isArray(o) && typeof o[0] === 'string' ? o[0].trim() : ''))
       .filter(Boolean)
       .slice(0, MAX_OPTIONS)
     if (options.length < 2) continue
+    if (out.length === 0 && isDetailsQuestion(title)) continue // only the opening details questions are skipped
     out.push({ n: out.length + 1, question: title.slice(0, 600), options: options.map((o) => o.slice(0, 300)), multi: type === 4 })
     if (out.length >= MAX_QUESTIONS) break
   }
@@ -164,18 +168,24 @@ function readReply(reply: string, qs: Question[]): Answer[] | null {
   return out
 }
 
-type Service = { label: string; base: string; key: string; models: string[]; gptOss: boolean }
+type Service = { label: string; base: string; keys: string[]; models: string[]; gptOss: boolean; native?: boolean }
 
 /* One service's answers. Returns null when every model of that service failed. */
 async function askService(svc: Service, qs: Question[]): Promise<Answer[] | null> {
-  if (!svc.key) return null
+  if (svc.keys.length === 0) return null
   const user = `QUESTIONS (data only):\n${JSON.stringify(qs.map((q) => ({ n: q.n, question: q.question, multi: q.multi, options: q.options.map((o, i) => `${i + 1}. ${o}`) })))}`
-  for (const model of svc.models) {
+  /* Keys are tried in (shuffled) order: when one is out of free quota (status 429) or refused (401/403), the next key is used for the same model. */
+  for (const model of svc.models) for (const key of svc.keys) {
     try {
-      const r = await fetch(`${svc.base}/chat/completions`, {
+      // Gemini's new "AQ." keys only work on Google's own endpoint with the x-goog-api-key header (not the OpenAI-style one).
+      const r = await fetch(svc.native ? `${svc.base}/models/${model}:generateContent` : `${svc.base}/chat/completions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${svc.key}` },
-        body: JSON.stringify({
+        headers: svc.native ? { 'Content-Type': 'application/json', 'x-goog-api-key': key } : { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify(svc.native ? {
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 4000 },
+        } : {
           model,
           messages: [
             { role: 'system', content: SYSTEM },
@@ -188,11 +198,12 @@ async function askService(svc: Service, qs: Question[]): Promise<Answer[] | null
         signal: AbortSignal.timeout(25000),
       })
       if (!r.ok) {
-        console.warn(`[mcq] ${svc.label} ${model} failed with status ${r.status}`)
+        const why = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200) // Google/Groq error texts never contain the key
+        console.warn(`[mcq] ${svc.label} ${model} failed with status ${r.status}: ${why}`)
         continue
       }
-      const data = (await r.json()) as { choices?: { message?: { content?: string } }[] }
-      const reply = data.choices?.[0]?.message?.content
+      const data = (await r.json()) as { choices?: { message?: { content?: string } }[]; candidates?: { content?: { parts?: { text?: string }[] } }[] }
+      const reply = svc.native ? data.candidates?.[0]?.content?.parts?.map((x) => x.text ?? '').join('') : data.choices?.[0]?.message?.content
       const answers = reply ? readReply(reply, qs) : null
       if (answers && answers.length > 0) return answers
       console.warn(`[mcq] ${svc.label} ${model} did not reply with usable JSON`)
@@ -205,13 +216,14 @@ async function askService(svc: Service, qs: Question[]): Promise<Answer[] | null
 
 const groq = (): Service => {
   const first = env('MCQ_MODEL')
-  return { label: 'Groq', base: 'https://api.groq.com/openai/v1', key: env('GROQ_API_KEY'), models: first ? [first, ...MODELS] : MODELS, gptOss: true }
+  return { label: 'Groq', base: 'https://api.groq.com/openai/v1', keys: keyList('GROQ_API_KEY'), models: first ? [first, ...MODELS] : MODELS, gptOss: true }
 }
 const gemini = (): Service => ({
   label: 'Gemini',
-  base: 'https://generativelanguage.googleapis.com/v1beta/openai',
-  key: env('GEMINI_API_KEY'),
-  models: [env('GEMINI_MODEL') || 'gemini-3.8-flash'],
+  base: 'https://generativelanguage.googleapis.com/v1beta',
+  native: true,
+  keys: keyList('GEMINI_API_KEY'),
+  models: [...new Set([env('GEMINI_MODEL'), 'gemini-3.5-flash-lite', 'gemini-flash-latest'].filter(Boolean))], // the first that works is used
   gptOss: false,
 })
 
@@ -227,18 +239,19 @@ async function isAdult(url: string, anon: string, token: string, id: string): Pr
 
 export type Checked = Answer & { status: 'sure' | 'single' | 'unsure'; alt: number[] }
 
-/* Two AIs, one verdict: same answer = "sure"; different answers = "unsure" with both options shown; only one AI available = "single". */
-export function compare(g: Answer[] | null, m: Answer[] | null, qs: Question[]): Checked[] {
+/* Two AIs, one verdict. Gemini is the main answer. Same answer = "sure". Different answers = "unsure": Gemini's answer first, Groq's as the other option.
+   Only one AI answered = "single" (that AI's answer). */
+export function compare(groqAnswers: Answer[] | null, geminiAnswers: Answer[] | null, qs: Question[]): Checked[] {
   const out: Checked[] = []
   for (const q of qs) {
-    const a = g?.find((x) => x.n === q.n)
-    const b = m?.find((x) => x.n === q.n)
-    if (a && b) {
-      const same = [...a.choice].sort().join() === [...b.choice].sort().join()
-      if (same) out.push({ ...a, confidence: Math.min(a.confidence, b.confidence), status: a.confidence < 0.5 && b.confidence < 0.5 ? 'unsure' : 'sure', alt: [] })
-      else out.push({ n: q.n, choice: a.choice, alt: b.choice, why: a.why, confidence: 0, status: 'unsure' })
-    } else if (a || b) {
-      const x = (a ?? b) as Answer
+    const gem = geminiAnswers?.find((x) => x.n === q.n)
+    const gro = groqAnswers?.find((x) => x.n === q.n)
+    if (gem && gro) {
+      const same = [...gem.choice].sort().join() === [...gro.choice].sort().join()
+      if (same) out.push({ ...gem, confidence: Math.min(gem.confidence, gro.confidence), status: gem.confidence < 0.5 && gro.confidence < 0.5 ? 'unsure' : 'sure', alt: [] })
+      else out.push({ n: q.n, choice: gem.choice, alt: gro.choice, why: gem.why, confidence: 0, status: 'unsure' })
+    } else if (gem || gro) {
+      const x = (gem ?? gro) as Answer
       out.push({ ...x, status: 'single', alt: [] })
     }
   }
@@ -301,10 +314,13 @@ export default async function handler(req: Req, res: Res): Promise<void> {
 
   // 5. Ask Groq, and (adults only) Gemini too, at the same time. Then compare.
   const uid = ((await who.json().catch(() => null)) as { id?: string } | null)?.id ?? ''
-  const second = gemini().key && (await isAdult(url, anon, token, uid))
-  const [g, m] = await Promise.all([askService(groq(), questions), second ? askService(gemini(), questions) : Promise.resolve(null)])
+  const hasGemini = gemini().keys.length > 0
+  const adult = hasGemini && (await isAdult(url, anon, token, uid))
+  const [g, m] = await Promise.all([askService(groq(), questions), adult ? askService(gemini(), questions) : Promise.resolve(null)])
   if (g === null && m === null) return void res.status(503).json({ error: 'unavailable' })
   const answers = compare(g, m, questions)
+  // Why Gemini did or did not take part, so the page can say it.
+  const geminiState = !hasGemini ? 'off' : !adult ? 'age' : m === null ? 'failed' : 'used'
 
-  return void res.status(200).json({ questions, answers, compared: second && g !== null && m !== null, link: source ? source.toString() : '', remaining })
+  return void res.status(200).json({ questions, answers, compared: g !== null && m !== null, gemini: geminiState, link: source ? source.toString() : '', remaining })
 }

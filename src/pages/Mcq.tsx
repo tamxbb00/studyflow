@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import './Mcq.css'
 import Reveal from '../components/Reveal'
 import { useLang } from '../i18n/langContext'
 import { checkMcq, type McqResult } from '../lib/mcqAi'
@@ -24,6 +25,10 @@ const TEXT = {
     unsure: 'not sure, recheck',
     sure: 'Both AIs agree',
     single: 'Checked by one AI only',
+    pasteBtn: 'Paste link from clipboard',
+    clearBtn: 'Clear link',
+    pasteFail: 'Could not read the clipboard. Long-press the box and paste.',
+    gem: { age: 'Gemini was not used for this account, so only Groq answered.', failed: 'Gemini did not respond just now, so only Groq answered.', off: 'Gemini is not set up, so only Groq answered.' },
     back: 'Go to the Google Form →',
     left: 'checks left today',
     again: 'Check another quiz',
@@ -51,6 +56,10 @@ const TEXT = {
     unsure: 'உறுதியில்லை, மீண்டும் சரிபாருங்கள்',
     sure: 'இரண்டு AI-யும் ஒத்துப்போகின்றன',
     single: 'ஒரு AI மட்டும் சரிபார்த்தது',
+    pasteBtn: 'கிளிப்போர்டிலிருந்து இணைப்பை ஒட்டு',
+    clearBtn: 'இணைப்பை அழி',
+    pasteFail: 'கிளிப்போர்டைப் படிக்க முடியவில்லை. பெட்டியை நீண்ட நேரம் அழுத்தி ஒட்டுங்கள்.',
+    gem: { age: 'இந்தக் கணக்கிற்கு Gemini பயன்படுத்தப்படவில்லை; Groq மட்டும் பதிலளித்தது.', failed: 'Gemini இப்போது பதிலளிக்கவில்லை; Groq மட்டும் பதிலளித்தது.', off: 'Gemini அமைக்கப்படவில்லை; Groq மட்டும் பதிலளித்தது.' },
     back: 'Google Form-க்குச் செல் →',
     left: 'சரிபார்ப்புகள் இன்று மீதம்',
     again: 'மற்றொரு வினாடி வினா',
@@ -80,6 +89,13 @@ export default function Mcq() {
   const [link, setLink] = useState('')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pasteErr, setPasteErr] = useState(false)
+  async function pasteLink() {
+    try {
+      const t = (await navigator.clipboard.readText()).trim()
+      if (t) { setLink(t); setPasteErr(false) }
+    } catch { setPasteErr(true) }
+  }
   const [result, setResult] = useState<McqResult | null>(null)
 
   const run = async () => {
@@ -107,7 +123,26 @@ export default function Mcq() {
       <section className={card}>
         <p className="rounded-xl border border-line bg-glass2 p-3 text-sm">{s.note}</p>
         <label className="block text-sm font-semibold" htmlFor="mcq-link">{s.link}</label>
-        <input id="mcq-link" type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://docs.google.com/forms/d/e/…/viewform" className={field} />
+        <div className="relative">
+          <input id="mcq-link" type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && link.trim() && !busy) { e.preventDefault(); void run() } }} placeholder="https://docs.google.com/forms/d/e/…/viewform" className={`${field} pr-20`} />
+          <div className="absolute inset-y-0 right-1 flex items-center gap-1">
+            {link && !busy && (
+              <button type="button" onClick={() => { setLink(''); setPasteErr(false) }} aria-label={s.clearBtn} title={s.clearBtn} className="mcq-pop grid h-8 w-8 place-items-center rounded-lg text-mute hover:text-ink">✕</button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => (link.trim() ? void run() : void pasteLink())}
+              aria-label={link.trim() ? s.go : s.pasteBtn}
+              title={link.trim() ? s.go : s.pasteBtn}
+              className={`mcq-go${link.trim() ? ' ready' : ''}${busy ? ' busy' : ''}`}
+            >
+              <svg className="ic-paste" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9z" /></svg>
+              <svg className="ic-enter" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
+            </button>
+          </div>
+        </div>
+        {pasteErr && <p role="alert" className="text-xs text-mute">{s.pasteFail}</p>}
         <label className="block text-sm font-semibold" htmlFor="mcq-text">{s.or}</label>
         <textarea id="mcq-text" rows={6} value={text} onChange={(e) => setText(e.target.value)} className={field} />
         <button type="button" disabled={busy || (!link.trim() && text.trim().length < 10)} onClick={() => void run()} className={`${small} disabled:opacity-50`}>
@@ -122,6 +157,7 @@ export default function Mcq() {
       {result && result.ok && (
         <section className={card} aria-live="polite">
           <h2 className="text-lg font-bold">{s.answers}</h2>
+          {!result.compared && result.gemini !== 'used' && <p className="text-xs text-mute">{s.gem[result.gemini]}</p>}
           <ol className="space-y-4">
             {result.questions.map((q) => {
               const a = result.answers.find((x) => x.n === q.n)
