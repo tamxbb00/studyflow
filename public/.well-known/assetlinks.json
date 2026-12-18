@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tamxwize.studyflow",
+      "sha256_cert_fingerprints": [
+        ["6A:FB:AA:2E:13:85:DC:23:38:CA:BB:6C:82:7D:7E:EE:BC:01:74:1F:64:F2:D6:71:7A:21:6E:CB:27:78:AB:54"]
+      ]
+    }
+  }
+]
