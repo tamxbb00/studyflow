@@ -26,6 +26,8 @@ import FolderPage from './pages/FolderPage'
 import Search from './pages/Search'
 import Tools from './pages/Tools'
 import Mcq from './pages/Mcq'
+import English from './pages/English'
+import Important from './pages/Important'
 import Scan from './pages/Scan'
 import Privacy from './pages/Privacy'
 import Account from './pages/Account'
@@ -151,6 +153,26 @@ export default function App() {
             <RequireAuth>
               <RequireOnboarded>
                 <Search />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/english"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <English />
+              </RequireOnboarded>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/important"
+          element={
+            <RequireAuth>
+              <RequireOnboarded>
+                <Important />
               </RequireOnboarded>
             </RequireAuth>
           }

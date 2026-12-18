@@ -4,6 +4,7 @@ import NotesFolder from '../components/NotesFolder'
 import LearnPanel from '../components/LearnPanel'
 import PracticeLinks from '../components/PracticeLinks'
 import McqCard from '../components/McqCard'
+import ImportantCard from '../components/ImportantCard'
 import QuickLinks from '../components/QuickLinks'
 import { isComputerProgramme, isComputerRelated } from '../lib/computerSubjects'
 import { useLang } from '../i18n/langContext'
@@ -40,6 +41,7 @@ export default function BduSubject() {
 
       <LearnPanel subject={c.t} />
       <McqCard subject={c.t} subjectKey={`bdu:${sub}`} />
+      <ImportantCard subject={c.t} subjectKey={`bdu:${sub}`} />
       <PracticeLinks kind="bdu" />
     </div>
   )

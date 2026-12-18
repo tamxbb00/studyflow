@@ -4,6 +4,7 @@ import NotesFolder from '../components/NotesFolder'
 import LearnPanel from '../components/LearnPanel'
 import PracticeLinks from '../components/PracticeLinks'
 import McqCard from '../components/McqCard'
+import ImportantCard from '../components/ImportantCard'
 import QuickLinks from '../components/QuickLinks'
 import { isComputerRelated } from '../lib/computerSubjects'
 import { useLang } from '../i18n/langContext'
@@ -33,6 +34,7 @@ export default function SubjectPage() {
 
       <LearnPanel subject={info.en} />
       <McqCard subject={info[lang]} subjectKey={`school:${cls}:${subject}`} />
+      <ImportantCard subject={info[lang]} subjectKey={`school:${cls}:${subject}`} />
       <PracticeLinks kind="school" />
     </div>
   )

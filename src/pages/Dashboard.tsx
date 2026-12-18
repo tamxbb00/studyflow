@@ -68,6 +68,12 @@ export default function Dashboard() {
           </Link>
         </Reveal>
         <Reveal type="fade-up" delay={(SECTIONS.length + 1) * 80}>
+          <Link to="/english" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
+            <p className="text-lg font-bold">{lang === 'ta' ? 'ஆங்கிலப் பயிற்சி' : 'English practice'}</p>
+            <p className="mt-1 text-sm text-mute">{lang === 'ta' ? 'கேட்டல், பேசுதல், எழுதுதல் பயிற்சி; கருத்துரையுடன்.' : 'Listening, speaking and writing practice with feedback.'}</p>
+          </Link>
+        </Reveal>
+        <Reveal type="fade-up" delay={(SECTIONS.length + 1) * 80}>
           <Link to="/search" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
             <p className="text-lg font-bold">{t('dashSearchTitle')}</p>
             <p className="mt-1 text-sm text-mute">{t('dashSearchSub')}</p>
