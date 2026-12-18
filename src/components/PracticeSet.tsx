@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import PasteButton from './PasteButton'
 import { useLang } from '../i18n/langContext'
 import { askAi } from '../lib/askAi'
+import { primeAlarm, startAlarm, stopAlarm } from '../lib/alarm'
+import { answersFromVideo } from '../lib/videoAnswer'
 import { extractText } from '../lib/extractText'
 import { ocrBlobs } from '../lib/ocr'
 import { findVideos, loadVideoLang, youtubeLink, type Video } from '../lib/videos'
@@ -28,6 +30,14 @@ const TEXT = {
     pick: 'Pick', setupFail: 'Add a few questions first.', missing: 'This page needs the database update (017_practice.sql).', full: 'You reached the limit of 300 practice questions.',
     reminder: 'Not ticked yet. They come back on your dashboard as a reminder.', writeTime: 'Writing time (minutes)', sheetRead: 'Answer sheet read. Check the text.',
     ocrFail: 'Could not read that file.', showQ: 'Question', editMarks: 'Marks',
+    readOwn: 'Read my own notes', readOwnSub: 'Only a timer runs while you read. An alarm rings when the time is over, and you can extend the time.', modeExam: 'Question test', modeNotes: 'Read my notes',
+    notesTime: 'Reading time (minutes)', startNotes: 'Start timer', notesNow: 'Reading your notes. Timer is running.', notesUp: 'Time is up! Alarm is ringing.', stopAlarm: 'Stop alarm',
+    extend: 'Extend time', finish: 'Finish', noNotes: 'No notes saved here. Read from your own book or paper. The timer and alarm work the same.', qaTitle: 'Questions and answers', notesDone: 'Reading finished. Well done!',
+    ytTitle: 'Answers from a YouTube video', ytHint: 'Paste up to 3 YouTube links. The AI watches the video and writes the answers to your questions from it. Only public videos work.',
+    ytPh: 'https://www.youtube.com/watch?v=…', ytAdd: 'Add another link', ytGo: 'Get answers from video', ytWorking: 'Watching the video and writing answers… this can take a minute.',
+    ytReplace: 'Replace answers I already have', ytDone: 'answers saved. Open Show answer to read them.', ytNone: 'The video did not cover these questions.', ytWatched: 'Watched the video', ytCaptions: 'Read the video captions',
+    ytBadLink: 'Paste a valid YouTube link (https://youtube.com/… or https://youtu.be/…).', ytLimit: 'You used all video answers for today. Try again tomorrow.', ytNoVideo: 'Could not open that video. It must be public, and have captions or be short enough to analyse.',
+    ytFail: 'Something went wrong. Try again in a moment.', ytNoQ: 'Add some questions first.',
   },
   ta: {
     add: 'கேள்விகளைச் சேர்', typeQ: 'கேள்வியை எழுதுங்கள்…', marks: 'மதிப்பெண்', custom: 'வேறு', addBtn: 'சேர்', photo: 'கேள்விகளின் புகைப்படம் அல்லது PDF பதிவேற்று',
@@ -44,11 +54,22 @@ const TEXT = {
     pick: 'தேர்வு', setupFail: 'முதலில் சில கேள்விகளைச் சேருங்கள்.', missing: 'இந்தப் பக்கத்துக்கு தரவுத்தள புதுப்பிப்பு (017_practice.sql) தேவை.', full: '300 பயிற்சி கேள்விகள் வரம்பை எட்டிவிட்டீர்கள்.',
     reminder: 'இன்னும் குறிக்கவில்லை. நினைவூட்டலாக டாஷ்போர்டில் மீண்டும் வரும்.', writeTime: 'எழுதும் நேரம் (நிமிடம்)', sheetRead: 'விடைத்தாள் படிக்கப்பட்டது. உரையைச் சரிபாருங்கள்.',
     ocrFail: 'அந்தக் கோப்பைப் படிக்க முடியவில்லை.', showQ: 'கேள்வி', editMarks: 'மதிப்பெண்',
+    readOwn: 'என் குறிப்புகளைப் படி', readOwnSub: 'நீங்கள் படிக்கும்போது டைமர் மட்டும் ஓடும். நேரம் முடிந்ததும் அலாரம் ஒலிக்கும்; நேரத்தை நீட்டவும் முடியும்.', modeExam: 'கேள்வித் தேர்வு', modeNotes: 'என் குறிப்புகள்',
+    notesTime: 'படிக்கும் நேரம் (நிமிடம்)', startNotes: 'டைமரைத் தொடங்கு', notesNow: 'உங்கள் குறிப்புகளைப் படிக்கிறீர்கள். டைமர் ஓடுகிறது.', notesUp: 'நேரம் முடிந்தது! அலாரம் ஒலிக்கிறது.', stopAlarm: 'அலாரத்தை நிறுத்து',
+    extend: 'நேரத்தை நீட்டு', finish: 'முடி', noNotes: 'இங்கே குறிப்புகள் சேமிக்கப்படவில்லை. உங்கள் புத்தகம் அல்லது தாளிலிருந்து படியுங்கள். டைமரும் அலாரமும் அதே போல் வேலை செய்யும்.', qaTitle: 'கேள்விகளும் பதில்களும்', notesDone: 'படிப்பு முடிந்தது. நன்று!',
+    ytTitle: 'YouTube வீடியோவிலிருந்து பதில்கள்', ytHint: '3 வரை YouTube இணைப்புகளை ஒட்டுங்கள். AI வீடியோவைப் பார்த்து, உங்கள் கேள்விகளுக்கான பதில்களை அதிலிருந்து எழுதும். பொது வீடியோக்கள் மட்டுமே வேலை செய்யும்.',
+    ytPh: 'https://www.youtube.com/watch?v=…', ytAdd: 'இன்னொரு இணைப்பைச் சேர்', ytGo: 'வீடியோவிலிருந்து பதில்கள் பெறு', ytWorking: 'வீடியோவைப் பார்த்து பதில்களை எழுதுகிறது… ஒரு நிமிடம் ஆகலாம்.',
+    ytReplace: 'ஏற்கனவே உள்ள பதில்களை மாற்று', ytDone: 'பதில்கள் சேமிக்கப்பட்டன. படிக்க பதிலைக் காட்டு அழுத்துங்கள்.', ytNone: 'இந்தக் கேள்விகளை வீடியோ உள்ளடக்கவில்லை.', ytWatched: 'வீடியோவைப் பார்த்தது', ytCaptions: 'வீடியோ வசனங்களைப் படித்தது',
+    ytBadLink: 'சரியான YouTube இணைப்பை ஒட்டுங்கள் (https://youtube.com/… அல்லது https://youtu.be/…).', ytLimit: 'இன்றைய வீடியோ பதில்கள் அனைத்தையும் பயன்படுத்திவிட்டீர்கள். நாளை முயலுங்கள்.', ytNoVideo: 'அந்த வீடியோவைத் திறக்க முடியவில்லை. அது பொதுவாக இருக்க வேண்டும்; வசனங்கள் இருக்க வேண்டும் அல்லது பகுப்பாய்வுக்கு குறுகியதாக இருக்க வேண்டும்.',
+    ytFail: 'ஏதோ தவறு நடந்தது. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.', ytNoQ: 'முதலில் சில கேள்விகளைச் சேருங்கள்.',
   },
 }
 
 type Draft = { question: string; marks: number; keep: boolean }
 type Review = { score: number; matched: string[]; missed: string[] }
+
+/* Wrapped so the clock is read only when a button is tapped, never while the screen is drawn. */
+const clock = (): number => Date.now()
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
@@ -190,13 +211,17 @@ function QuestionCard({ q, patch, remove, s, notes, lang }: { q: PQ; patch: (id:
   )
 }
 
-/* Test: pick questions, read for a set time, then write with a timer based on marks. */
+/* Test: pick questions, read for a set time, then write with a timer based on marks.
+   Or "Read my notes": only a timer runs, an alarm rings when it ends, and the time can be extended. */
 function TestMode({ rows, patch, s, notes, lang, onExit }: { rows: PQ[]; patch: (id: string, c: Partial<PQ>) => Promise<void>; s: (typeof TEXT)['en']; notes: string; lang: 'en' | 'ta'; onExit: () => void }) {
   const pending = rows.filter((r) => !r.done)
   const pool = pending.length ? pending : rows
+  const [mode, setMode] = useState<'exam' | 'notes'>('exam')
   const [n, setN] = useState(Math.min(5, pool.length))
   const [readMin, setReadMin] = useState(10)
-  const [phase, setPhase] = useState<'setup' | 'read' | 'write' | 'end'>('setup')
+  const [notesMin, setNotesMin] = useState(15)
+  const [phase, setPhase] = useState<'setup' | 'read' | 'write' | 'end' | 'notes' | 'notesEnd'>('setup')
+  const [over, setOver] = useState(false)
   const [picked, setPicked] = useState<PQ[]>([])
   const [writeMin, setWriteMin] = useState(0)
   const [left, setLeft] = useState(0)
@@ -207,12 +232,28 @@ function TestMode({ rows, patch, s, notes, lang, onExit }: { rows: PQ[]; patch: 
     writeMinRef.current = writeMin
   }, [writeMin])
 
+  /* Never leave an alarm ringing after the student leaves this screen. */
+  useEffect(() => () => stopAlarm(), [])
+
+  /* Keep the screen on while reading notes, so the timer and alarm are not cut off. */
   useEffect(() => {
-    if (phase !== 'read' && phase !== 'write') return
+    if (phase !== 'notes') return
+    let lock: WakeLockSentinel | null = null
+    void navigator.wakeLock?.request('screen').then((l) => { lock = l }).catch(() => undefined)
+    return () => { void lock?.release().catch(() => undefined) }
+  }, [phase])
+
+  useEffect(() => {
+    if (phase !== 'read' && phase !== 'write' && phase !== 'notes') return
+    if (phase === 'notes' && over) return
     const id = window.setInterval(() => {
       const remain = Math.ceil((endAt.current - Date.now()) / 1000)
       if (remain > 0) return setLeft(remain)
-      if (phase === 'read') {
+      if (phase === 'notes') {
+        setLeft(0)
+        setOver(true)
+        startAlarm()
+      } else if (phase === 'read') {
         endAt.current = Date.now() + Math.max(1, writeMinRef.current) * 60000
         setLeft(Math.max(1, writeMinRef.current) * 60)
         setPhase('write')
@@ -222,7 +263,7 @@ function TestMode({ rows, patch, s, notes, lang, onExit }: { rows: PQ[]; patch: 
       }
     }, 500)
     return () => window.clearInterval(id)
-  }, [phase])
+  }, [phase, over])
 
   function startRead() {
     if (!pool.length) return
@@ -238,22 +279,91 @@ function TestMode({ rows, patch, s, notes, lang, onExit }: { rows: PQ[]; patch: 
     setLeft(Math.max(1, writeMin) * 60)
     setPhase('write')
   }
+  function startNotes() {
+    primeAlarm() /* sound is only allowed after a tap, so the alarm is unlocked here */
+    endAt.current = Date.now() + Math.max(1, notesMin) * 60000
+    setLeft(Math.max(1, notesMin) * 60)
+    setOver(false)
+    setPhase('notes')
+  }
+  /* Adds minutes to the running timer, or restarts it after the alarm has rung. */
+  function extend(min: number) {
+    stopAlarm()
+    const base = Math.max(clock(), endAt.current)
+    endAt.current = base + min * 60000
+    setLeft(Math.max(1, Math.ceil((endAt.current - clock()) / 1000)))
+    setOver(false)
+  }
+  function finishNotes() {
+    stopAlarm()
+    setPhase('notesEnd')
+  }
 
   if (phase === 'setup')
     return (
       <section className={card}>
         <h2 className="font-semibold">{s.test}</h2>
-        <p className="text-sm text-mute">{s.testSub}</p>
-        {pool.length === 0 ? <p className="text-sm">{s.setupFail}</p> : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1 text-sm">{s.how}<input type="number" min={1} max={pool.length} value={n} onChange={(e) => setN(Math.min(pool.length, Math.max(1, Number(e.target.value) || 1)))} className={field} /></label>
-            <label className="space-y-1 text-sm">{s.readMin}<input type="number" min={1} max={120} value={readMin} onChange={(e) => setReadMin(Math.min(120, Math.max(1, Number(e.target.value) || 1)))} className={field} /></label>
-          </div>
+        <div role="group" aria-label={s.test} className="flex gap-2">
+          <button type="button" aria-pressed={mode === 'exam'} onClick={() => setMode('exam')} className={`${small} flex-1 !px-2 ${mode === 'exam' ? '!border-ink' : ''}`}>{s.modeExam}</button>
+          <button type="button" aria-pressed={mode === 'notes'} onClick={() => setMode('notes')} className={`${small} flex-1 !px-2 ${mode === 'notes' ? '!border-ink' : ''}`}>{s.modeNotes}</button>
+        </div>
+        {mode === 'exam' ? (
+          <>
+            <p className="text-sm text-mute">{s.testSub}</p>
+            {pool.length === 0 ? <p className="text-sm">{s.setupFail}</p> : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm">{s.how}<input type="number" min={1} max={pool.length} value={n} onChange={(e) => setN(Math.min(pool.length, Math.max(1, Number(e.target.value) || 1)))} className={field} /></label>
+                <label className="space-y-1 text-sm">{s.readMin}<input type="number" min={1} max={120} value={readMin} onChange={(e) => setReadMin(Math.min(120, Math.max(1, Number(e.target.value) || 1)))} className={field} /></label>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-mute">{s.readOwnSub}</p>
+            <label className="block space-y-1 text-sm">{s.notesTime}<input type="number" min={1} max={240} value={notesMin} onChange={(e) => setNotesMin(Math.min(240, Math.max(1, Number(e.target.value) || 1)))} className={field} /></label>
+          </>
         )}
         <div className="flex gap-2">
-          <button type="button" disabled={!pool.length} onClick={startRead} className={small}>{s.start}</button>
+          {mode === 'exam'
+            ? <button type="button" disabled={!pool.length} onClick={startRead} className={small}>{s.start}</button>
+            : <button type="button" onClick={startNotes} className={small}>{s.startNotes}</button>}
           <button type="button" onClick={onExit} className={small}>{s.exit}</button>
         </div>
+      </section>
+    )
+
+  if (phase === 'notes' || phase === 'notesEnd')
+    return (
+      <section className={card}>
+        <div className={`sticky top-0 z-10 -mx-2 space-y-2 rounded-xl px-3 py-2 ${over ? 'bg-glass2 ring-2 ring-ink' : 'bg-glass2'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold" role={over ? 'alert' : undefined}>{phase === 'notesEnd' ? s.notesDone : over ? s.notesUp : s.notesNow}</p>
+            {phase === 'notes' && <p className="text-xl font-bold tabular-nums" role="timer" aria-live="off">{mmss(left)}</p>}
+          </div>
+          {phase === 'notes' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {over && <button type="button" onClick={stopAlarm} className={`${small} !px-3 !py-1.5 text-xs`}>{s.stopAlarm}</button>}
+              <span className="text-xs font-semibold">{s.extend}:</span>
+              {[5, 10, 15].map((m) => <button key={m} type="button" onClick={() => extend(m)} className={`${small} !px-3 !py-1.5 text-xs`}>+{m} {s.min}</button>)}
+              <button type="button" onClick={finishNotes} className={`${small} ml-auto !px-3 !py-1.5 text-xs`}>{s.finish}</button>
+            </div>
+          )}
+        </div>
+        {notes ? <p className="max-h-[60vh] overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-glass2 p-3 text-sm">{notes}</p> : <p className="text-sm text-mute">{s.noNotes}</p>}
+        {rows.length > 0 && (
+          <details className="rounded-xl border border-line bg-glass2 p-3">
+            <summary className="cursor-pointer text-sm font-semibold">{s.qaTitle}</summary>
+            <ul className="mt-2 space-y-2">
+              {rows.map((q) => (
+                <li key={q.id} className="space-y-1 text-sm">
+                  <p className="font-semibold">{q.question} <span className="text-xs font-normal text-mute">({q.marks})</span></p>
+                  {q.answer_key && <p className="whitespace-pre-wrap text-xs text-mute">{q.answer_key}</p>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {phase === 'notesEnd' && <button type="button" onClick={onExit} className={small}>{s.exit}</button>}
       </section>
     )
 
@@ -297,6 +407,54 @@ function TestMode({ rows, patch, s, notes, lang, onExit }: { rows: PQ[]; patch: 
       )}
       {phase === 'write' && <button type="button" onClick={() => setPhase('end')} className={small}>{s.finishTest}</button>}
       {phase === 'end' && <><p className="text-sm font-semibold">{s.timeUp}</p><button type="button" onClick={onExit} className={small}>{s.exit}</button></>}
+    </section>
+  )
+}
+
+/* Paste YouTube links; the AI watches the video and writes answers to the student's questions from it. */
+function VideoAnswers({ rows, patch, s, lang }: { rows: PQ[]; patch: (id: string, c: Partial<PQ>) => Promise<void>; s: (typeof TEXT)['en']; lang: 'en' | 'ta' }) {
+  const [links, setLinks] = useState([''])
+  const [replace, setReplace] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  async function run() {
+    const urls = links.map((l) => l.trim()).filter(Boolean)
+    if (!urls.length || urls.some((u) => !/^https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\/\S+$/i.test(u))) return setMsg(s.ytBadLink)
+    const targets = rows.filter((q) => replace || !q.answer_key).slice(0, 15)
+    if (!targets.length) return setMsg(rows.length ? s.ytNone : s.ytNoQ)
+    setBusy(true)
+    setMsg(s.ytWorking)
+    const r = await answersFromVideo(urls, targets.map((q) => ({ q: q.question, marks: q.marks })), lang)
+    if (!r.ok) {
+      setMsg(r.reason === 'limit' ? s.ytLimit : r.reason === 'badlink' ? s.ytBadLink : r.reason === 'no_video' ? s.ytNoVideo : s.ytFail)
+    } else {
+      let saved = 0
+      for (const a of r.answers) {
+        const q = targets[a.n - 1]
+        if (q && a.found && a.answer) {
+          void patch(q.id, { answer_key: a.answer })
+          saved++
+        }
+      }
+      setMsg(saved ? `${saved} ${s.ytDone} (${r.via === 'video' ? s.ytWatched : s.ytCaptions})` : s.ytNone)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <section className={card}>
+      <h2 className="font-semibold">{s.ytTitle}</h2>
+      <p className="text-xs text-mute">{s.ytHint}</p>
+      {links.map((l, i) => (
+        <input key={i} type="url" inputMode="url" value={l} onChange={(e) => setLinks(links.map((x, j) => (j === i ? e.target.value : x)))} placeholder={s.ytPh} aria-label={s.ytTitle} className={field} />
+      ))}
+      <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} className="h-4 w-4" />{s.ytReplace}</label>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy || !links.some((l) => l.trim())} onClick={() => void run()} className={small}>{busy ? s.ytWorking : s.ytGo}</button>
+        {links.length < 3 && <button type="button" disabled={busy} onClick={() => setLinks([...links, ''])} className={small}>{s.ytAdd}</button>}
+      </div>
+      {msg && <p role="status" className="text-xs">{msg}</p>}
     </section>
   )
 }
@@ -438,6 +596,8 @@ export default function PracticeSet({ subjectKey, subjectTitle }: { subjectKey: 
         </div>
         {notes && <p className="line-clamp-2 text-xs text-mute">{notes}</p>}
       </section>
+
+      <VideoAnswers rows={list} patch={patch} s={s} lang={lang} />
 
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">

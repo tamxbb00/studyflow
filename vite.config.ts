@@ -12,7 +12,7 @@ function apiDev(): Plugin {
       for (const [k, v] of Object.entries(loadEnv(server.config.mode, process.cwd(), ''))) {
         if (process.env[k] === undefined) process.env[k] = v
       }
-      for (const route of ['ai', 'sort', 'mcq', 'english', 'read', 'videos']) server.middlewares.use(`/api/${route}`, (req, res) => {
+      for (const route of ['ai', 'sort', 'mcq', 'english', 'read', 'videos', 'video-answer']) server.middlewares.use(`/api/${route}`, (req, res) => {
         const chunks: Buffer[] = []
         req.on('data', (c: Buffer) => chunks.push(c))
         req.on('end', () => {
