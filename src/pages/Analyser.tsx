@@ -10,6 +10,7 @@ import { ocrBlobs } from '../lib/ocr'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/authContext'
 import { notify } from '../lib/toast'
+import PasteButton from '../components/PasteButton'
 
 type NoteRow = { id: string; file_name: string; file_path: string; content: string | null }
 type Extra = { name: string; text: string }
@@ -146,6 +147,7 @@ export default function Analyser() {
           {x('aAdd')}
           <input type="file" multiple className="sr-only" disabled={busy !== null} accept=".pdf,.docx,.pptx,.txt,.png,.jpg,.jpeg,.webp" onChange={(e) => { void addFiles(e.target.files); e.target.value = '' }} />
         </label>
+        <PasteButton accept=".pdf,.docx,.pptx,.txt,.png,.jpg,.jpeg,.webp" disabled={busy !== null} className={`${button} ml-2`} onFiles={(f) => void addFiles(f)} />
         {extras.length > 0 && (
           <ul className="space-y-2">
             {extras.map((e, i) => (

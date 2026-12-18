@@ -5,6 +5,7 @@ import { addKeywords, isSure, learnWords, rankFolders } from '../lib/autosort'
 import { extractText } from '../lib/extractText'
 import { sortWithAi } from '../lib/sortAi'
 import { uploadNote } from '../lib/useNotes'
+import PasteButton from './PasteButton'
 
 type Item = {
   key: string
@@ -117,14 +118,17 @@ export default function SmartUpload({
     <section className="space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="text-lg font-bold">{title ?? t('smartUploadTitle')}</h2>
-        <button
-          type="button"
-          disabled={reading || folders.length === 0}
-          onClick={() => input.current?.click()}
-          className={`${smallButton} disabled:opacity-50`}
-        >
-          {reading ? t('analysing') : t('chooseFiles')}
-        </button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            disabled={reading || folders.length === 0}
+            onClick={() => input.current?.click()}
+            className={`${smallButton} disabled:opacity-50`}
+          >
+            {reading ? t('analysing') : t('chooseFiles')}
+          </button>
+          <PasteButton accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.txt" disabled={reading || folders.length === 0} className={`${smallButton} disabled:opacity-50`} onFiles={(f) => void pick(f)} />
+        </div>
         <input
           ref={input}
           type="file"

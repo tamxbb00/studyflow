@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { notify } from './toast'
 
-export type AiTask = 'summary' | 'keypoints' | 'explain' | 'quiz' | 'flashcards' | 'translate' | 'ask' | 'write_question' | 'review_answer' | 'chat' | 'analyse_papers'
+export type AiTask = 'summary' | 'keypoints' | 'explain' | 'quiz' | 'flashcards' | 'translate' | 'ask' | 'write_question' | 'review_answer' | 'chat' | 'analyse_papers' | 'extract_questions' | 'model_answer'
 export type ChatTurn = { role: 'user' | 'assistant'; content: string }
 export type AiInput = {
   task: AiTask
@@ -9,7 +9,7 @@ export type AiInput = {
   question?: string
   /* review_answer: the student's written answer */
   answer?: string
-  /* write_question and review_answer: the marks the question is worth (2, 5, 10, 13 or 15) */
+  /* write_question and review_answer: the marks the question is worth (1 to 20) */
   marks?: number
   /* chat: the last few turns */
   history?: ChatTurn[]

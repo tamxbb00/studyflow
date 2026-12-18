@@ -5,6 +5,7 @@ import { useLang } from '../i18n/langContext'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/authContext'
 import { useIsAdmin } from '../lib/admin'
+import PracticeSet from '../components/PracticeSet'
 
 const field = 'w-full rounded-xl border border-line bg-glass2 px-3 py-2 text-sm text-ink outline-none focus:border-ink'
 const card = 'space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md'
@@ -18,6 +19,7 @@ const TEXT = {
     unit: 'Unit', none: 'No questions in this unit yet. Be the first to add one.', add: 'Add a question', ph: 'Type the question (at least 5 letters)…',
     src: 'Video or source link (optional, https://…)', post: 'Add', asked: 'Asked in exam', del: 'Delete', watch: 'Watch source', loading: 'Loading…',
     note: 'Added by students. Check with your notes and teachers. Please do not paste copyrighted text, add the question in your own words and link the video instead.',
+    bank: 'Question bank', mine: 'My practice',
     missing: 'This page needs the database update (016_important_questions.sql).', badlink: 'The link must start with https://',
   },
   ta: {
@@ -25,6 +27,7 @@ const TEXT = {
     unit: 'அலகு', none: 'இந்த அலகில் இன்னும் கேள்விகள் இல்லை. முதலில் சேருங்கள்.', add: 'கேள்வி சேர்', ph: 'கேள்வியை எழுதுங்கள் (குறைந்தது 5 எழுத்துகள்)…',
     src: 'வீடியோ அல்லது மூல இணைப்பு (விருப்பம், https://…)', post: 'சேர்', asked: 'தேர்வில் கேட்கப்பட்டது', del: 'நீக்கு', watch: 'மூலத்தைப் பார்', loading: 'ஏற்றுகிறது…',
     note: 'மாணவர்கள் சேர்த்தவை. உங்கள் குறிப்புகள், ஆசிரியர்களுடன் சரிபாருங்கள். பதிப்புரிமை உள்ள உரையை ஒட்ட வேண்டாம்; உங்கள் சொற்களில் எழுதி வீடியோ இணைப்பைச் சேருங்கள்.',
+    bank: 'கேள்வி வங்கி', mine: 'என் பயிற்சி',
     missing: 'இந்தப் பக்கத்துக்கு தரவுத்தள புதுப்பிப்பு (016_important_questions.sql) தேவை.', badlink: 'இணைப்பு https:// இல் தொடங்க வேண்டும்',
   },
 }
@@ -34,7 +37,9 @@ export default function Important() {
   const s = TEXT[lang === 'ta' ? 'ta' : 'en']
   const { user } = useAuth()
   const isAdmin = useIsAdmin()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'practice' ? 'practice' : 'bank'
+  const setTab = (t: 'bank' | 'practice') => setParams((p) => { const n = new URLSearchParams(p); if (t === 'practice') n.set('tab', 'practice'); else n.delete('tab'); return n }, { replace: true })
   const subject = (params.get('subject') ?? '').slice(0, 120)
   const key = (params.get('key') ?? '').slice(0, 200)
   const [unit, setUnit] = useState(1)
@@ -105,6 +110,15 @@ export default function Important() {
         {subject && <p className="mt-1 font-semibold">{subject}</p>}
         <p className="mt-1 text-mute">{s.sub}</p>
       </Reveal>
+      {key && (
+        <div role="tablist" className="flex gap-2">
+          {(['bank', 'practice'] as const).map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`${small} flex-1 !px-0 ${tab === t ? '!border-ink' : ''}`}>{t === 'bank' ? s.bank : s.mine}</button>
+          ))}
+        </div>
+      )}
+      {key && tab === 'practice' && <PracticeSet subjectKey={key} subjectTitle={subject} />}
+      {(!key || tab === 'bank') && <>
       <p className="rounded-xl border border-line bg-glass2 p-3 text-sm">{s.note}</p>
       {!key && <p className="text-sm text-mute">Open this page from a subject.</p>}
       {broken && <p role="alert" className="rounded-xl border border-line bg-glass p-4 text-sm">{s.missing}</p>}
@@ -143,6 +157,7 @@ export default function Important() {
           <button type="button" disabled={busy || text.trim().length < 5} onClick={() => void post()} className={small}>{s.post}</button>
         </section>
       )}
+      </>}
     </div>
   )
-}   
+}

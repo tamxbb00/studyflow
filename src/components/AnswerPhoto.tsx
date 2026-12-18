@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { useLang } from '../i18n/langContext'
 import { supabase } from '../lib/supabase'
 import { shrink } from '../lib/shrink'
+import PasteButton from './PasteButton'
 
 const button = 'btn rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50'
 const MAX_PAGES = 4
@@ -44,8 +45,13 @@ export default function AnswerPhoto({ disabled, onText, onBusy }: { disabled: bo
   }
 
   async function pick(e: ChangeEvent<HTMLInputElement>) {
-    const chosen = Array.from(e.target.files ?? [])
+    const list = e.target.files
     e.target.value = '' // so the same photo can be chosen again
+    await pickFiles(list)
+  }
+
+  async function pickFiles(list: FileList | null) {
+    const chosen = Array.from(list ?? [])
     if (chosen.length === 0) return
     const files = chosen.slice(0, MAX_PAGES)
     setBusy(true)
@@ -72,6 +78,7 @@ export default function AnswerPhoto({ disabled, onText, onBusy }: { disabled: bo
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={disabled || busy} onClick={() => camera.current?.click()} className={button}>📷 {tx('Take photo', 'படம் எடு')}</button>
         <button type="button" disabled={disabled || busy} onClick={() => upload.current?.click()} className={button}>⬆ {tx('Upload photo', 'படம் பதிவேற்று')}</button>
+        <PasteButton accept="image/*" disabled={disabled || busy} onFiles={(f) => void pickFiles(f)} />
       </div>
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void pick(e)} />
       <input ref={upload} type="file" accept="image/*" multiple hidden onChange={(e) => void pick(e)} />

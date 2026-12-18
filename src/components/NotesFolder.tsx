@@ -7,6 +7,7 @@ import AiHelper from './AiHelper'
 import NoteReader from './NoteReader'
 import { useAuth } from '../lib/authContext'
 import { offlineIds, removeOffline, saveOffline } from '../lib/offline'
+import PasteButton from './PasteButton'
 
 function size(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -115,6 +116,7 @@ export default function NotesFolder({
           <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`${smallButton} disabled:opacity-50`}>
             {busy ? t('uploading') : t('uploadNotes')}
           </button>
+          <PasteButton accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.txt" disabled={busy} className={`${smallButton} disabled:opacity-50`} onFiles={(f) => void handleFiles(f)} />
         </div>
         <input
           ref={input}

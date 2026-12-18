@@ -14,6 +14,7 @@ import { useScanText } from '../lib/scanText'
 import { notify } from '../lib/toast'
 import { MAX_BYTES, uploadNote } from '../lib/useNotes'
 import { useFolders } from '../lib/useFolders'
+import PasteButton from '../components/PasteButton'
 
 type Choice = 'few' | 'many'
 type Prepared = { file: File; text: string; ranked: Ranked[]; sure: boolean; choice: string }
@@ -303,6 +304,7 @@ export default function Scan() {
             <button type="button" disabled={pages.length >= MAX_PAGES || busy !== null} onClick={() => input.current?.click()} className={button}>
               {pages.length === 0 ? t('scanTake') : s('addPage')}
             </button>
+            <PasteButton accept="image/*" disabled={pages.length >= MAX_PAGES || busy !== null} onFiles={(f) => void pick(f)} />
             {pages.length === 0 && (
               <button type="button" onClick={() => setChoice(null)} className="text-sm text-mute underline hover:text-ink">{s('change')}</button>
             )}
@@ -327,6 +329,7 @@ export default function Scan() {
             <button type="button" disabled={pages.length >= MAX_PAGES || busy !== null} onClick={() => snap.current?.click()} className={button}>
               {s('phoneCamera')}
             </button>
+            <PasteButton accept="image/*" disabled={pages.length >= MAX_PAGES || busy !== null} onFiles={(f) => void addPhotos(f)} />
             {pages.length === 0 && (
               <button type="button" onClick={() => setChoice(null)} className="text-sm text-mute underline hover:text-ink">{s('change')}</button>
             )}

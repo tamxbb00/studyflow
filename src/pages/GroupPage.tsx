@@ -10,6 +10,7 @@ import { useFolders } from '../lib/useFolders'
 import { ALLOWED } from '../lib/useNotes'
 import { notify } from '../lib/toast'
 import { groupProblemText } from '../lib/groupText'
+import PasteButton from '../components/PasteButton'
 
 const box = 'space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md'
 const field = 'min-w-0 flex-1 rounded-xl border border-line bg-glass2 px-3 py-2 text-sm text-ink'
@@ -166,6 +167,7 @@ export default function GroupPage() {
           {x('gUpload')}
           <input type="file" multiple className="sr-only" disabled={busy} accept={ALLOWED.map((e) => `.${e}`).join(',')} onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
         </label>
+        <PasteButton accept={ALLOWED.map((e) => `.${e}`).join(',')} disabled={busy} className={`${button} ml-2`} onFiles={(f) => void upload(f)} />
 
         <h2 className="pt-2 text-lg font-bold">{x('gShare')}</h2>
         <p className="text-xs text-mute">{x('gShareHint')}</p>

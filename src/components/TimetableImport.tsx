@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { shrink } from '../lib/shrink'
 import { daysUntil } from '../lib/dates'
 import { examsOf, mergeExams, type Exam } from '../lib/exams'
+import PasteButton from './PasteButton'
 
 const button = 'btn rounded-xl border border-line bg-glass2 px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50'
 const field = 'w-full rounded-xl border border-line bg-glass2 px-3 py-2 text-sm text-ink outline-none focus:border-ink'
@@ -52,8 +53,13 @@ export default function TimetableImport({
   }
 
   async function pick(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
+    const list = e.target.files
     e.target.value = ''
+    await pickFiles(list)
+  }
+
+  async function pickFiles(list: FileList | null) {
+    const file = list?.[0]
     if (!file) return
     setBusy(true)
     setRows([])
@@ -90,6 +96,7 @@ export default function TimetableImport({
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => camera.current?.click()} className={button}>📷 {tx('Take photo', 'படம் எடு')}</button>
         <button type="button" disabled={busy} onClick={() => upload.current?.click()} className={button}>⬆ {tx('Upload photo', 'படம் பதிவேற்று')}</button>
+        <PasteButton accept="image/*" disabled={busy} onFiles={(f) => void pickFiles(f)} />
       </div>
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void pick(e)} />
       <input ref={upload} type="file" accept="image/*" hidden onChange={(e) => void pick(e)} />

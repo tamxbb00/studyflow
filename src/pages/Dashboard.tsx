@@ -5,6 +5,7 @@ import { useProfile } from '../lib/useProfile'
 import { SECTIONS } from '../data/sections'
 import TodayPanel from '../components/TodayPanel'
 import McqProgressPanel from '../components/McqProgressPanel'
+import PracticePendingPanel from '../components/PracticePendingPanel'
 import AssignmentsDue from '../components/AssignmentsDue'
 import WeeklyCard from '../components/WeeklyCard'
 import { useX } from '../i18n/extra'
@@ -22,6 +23,30 @@ export default function Dashboard() {
   const { profile } = useProfile()
   const myLevel = profile?.answers?.level
 
+  /* Only the student's own class shows at first. The other classes wait inside "Other classes" until the student opens it. */
+  const isMine = (s: (typeof SECTIONS)[number]) => s.levelValue === undefined || !myLevel || s.levelValue === myLevel
+  const shownSections = SECTIONS.filter(isMine)
+  const otherSections = SECTIONS.filter((s) => !isMine(s))
+  const renderSection = (s: (typeof SECTIONS)[number], i: number) => {
+    const mine = s.levelValue !== undefined && s.levelValue === myLevel
+    return (
+      <Reveal key={s.id} type="fade-up" delay={i * 80}>
+        <Link
+          to={s.to}
+          className={`btn block rounded-2xl border bg-glass p-5 text-ink backdrop-blur-md ${mine ? 'border-ink' : 'border-line'}`}
+        >
+          {mine && (
+            <span className="mb-2 inline-block rounded-full bg-glass2 px-2 py-0.5 text-xs font-semibold">
+              {t('yourClass')}
+            </span>
+          )}
+          <p className="text-lg font-bold">{t(s.title)}</p>
+          <p className="mt-1 text-sm text-mute">{t(s.subtitle)}</p>
+        </Link>
+      </Reveal>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-3xl lg:max-w-5xl space-y-5 pt-4">
       <Reveal type="fade-down">
@@ -32,29 +57,10 @@ export default function Dashboard() {
       <TodayPanel />
       <AssignmentsDue />
       <McqProgressPanel />
+      <PracticePendingPanel />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {SECTIONS.map((s, i) => {
-          const mine = s.levelValue !== undefined && s.levelValue === myLevel
-          return (
-            <Reveal key={s.id} type="fade-up" delay={i * 80}>
-              <Link
-                to={s.to}
-                className={`btn block rounded-2xl border bg-glass p-5 text-ink backdrop-blur-md ${
-                  mine ? 'border-ink' : 'border-line'
-                }`}
-              >
-                {mine && (
-                  <span className="mb-2 inline-block rounded-full bg-glass2 px-2 py-0.5 text-xs font-semibold">
-                    {t('yourClass')}
-                  </span>
-                )}
-                <p className="text-lg font-bold">{t(s.title)}</p>
-                <p className="mt-1 text-sm text-mute">{t(s.subtitle)}</p>
-              </Link>
-            </Reveal>
-          )
-        })}
+        {shownSections.map((s, i) => renderSection(s, i))}
         <Reveal type="fade-up" delay={SECTIONS.length * 80}>
           <Link to="/tools" className="btn block rounded-2xl border border-line bg-glass p-5 text-ink backdrop-blur-md">
             <p className="text-lg font-bold">{t('dashToolsTitle')}</p>
@@ -145,6 +151,17 @@ export default function Dashboard() {
           <WeeklyCard />
         </Reveal>
       </div>
+
+      {otherSections.length > 0 && (
+        <details className="rounded-2xl border border-line bg-glass p-4 backdrop-blur-md">
+          <summary className="cursor-pointer text-sm font-semibold">{tx('Other classes · view or change', 'மற்ற வகுப்புகள் · பார்க்க அல்லது மாற்ற')}</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{otherSections.map((s, i) => renderSection(s, i))}</div>
+          <p className="mt-3 text-xs text-mute">
+            {tx('To change your class for good, open ', 'உங்கள் வகுப்பை நிரந்தரமாக மாற்ற, திறக்கவும்: ')}
+            <Link to="/account" className="font-semibold text-ink underline">{tx('Account', 'கணக்கு')}</Link>.
+          </p>
+        </details>
+      )}
     </div>
   )
 }

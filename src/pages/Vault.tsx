@@ -4,6 +4,7 @@ import Reveal from '../components/Reveal'
 import { useM, type MT } from '../i18n/more'
 import { notify } from '../lib/toast'
 import { addVaultFile, createVault, deleteVaultFile, isUnlocked, listVault, lockVault, openVaultFile, resetVault, unlockVault, vaultState, VAULT_MIN_PASS, type VaultFile } from '../lib/vault'
+import PasteButton from '../components/PasteButton'
 
 const box = 'space-y-3 rounded-2xl border border-line bg-glass p-5 backdrop-blur-md'
 const field = 'w-full rounded-xl border border-line bg-glass2 px-3 py-2 text-sm text-ink'
@@ -144,6 +145,7 @@ export default function Vault() {
               {busy ? m('vAdding') : m('vAdd')}
               <input type="file" multiple className="sr-only" disabled={busy} onChange={(e) => { void add(e.target.files); e.target.value = '' }} />
             </label>
+            <PasteButton accept="" disabled={busy} className={button} onFiles={(f) => void add(f)} />
             <button type="button" onClick={lock} className={button}>{m('vLock')}</button>
           </div>
           {problem && <p role="alert" className="text-sm text-red-400">{problem}</p>}
